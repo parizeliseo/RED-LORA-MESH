@@ -1663,7 +1663,7 @@ function openNuevoDM() {
   const dlg = el("div", { class: "modal", onclick: (e) => e.target === dlg && dlg.remove() },
     el("div", { class: "mbox irabox" }, el("h3", {}, "Mensaje directo nuevo"), el("p", { class: "muted" }, "Elegí el nodo. El mensaje le llega solo a él, cifrado con su clave."), inp, res,
       el("div", { class: "mfoot" }, el("button", { class: "btn ghost", onclick: () => dlg.remove() }, "Cancelar"))));
-  pintar(); document.body.append(dlg); requestAnimationFrame(() => inp.focus());
+  pintar(); document.body.append(dlg); inp.focus(); requestAnimationFrame(() => inp.focus());
 }
 /* ───────────────────────── Ir a… (Ctrl+K) ─────────────────────────
    Un solo buscador para saltar a cualquier pantalla, sección de ajustes, conversación o nodo. */
@@ -1702,7 +1702,7 @@ function abrirIrA() {
   });
   const dlg = el("div", { class: "modal ira", onclick: (e) => e.target === dlg && dlg.remove() },
     el("div", { class: "mbox irabox" }, el("h3", {}, "Ir a…"), inp, res, el("small", { class: "muted" }, "↑ ↓ para elegir · Enter para abrir · Esc para cerrar")));
-  pintar(); document.body.append(dlg); requestAnimationFrame(() => inp.focus());
+  pintar(); document.body.append(dlg); inp.focus(); requestAnimationFrame(() => inp.focus());
 }
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); const d = $(".modal.ira"); if (d) d.remove(); else abrirIrA(); }

@@ -33,11 +33,11 @@ with sync_playwright() as p:
     chequeo("abrir la conversación la marca como leída", pg.evaluate("() => { const S = window.__mesh; return S.conv.startsWith('dm') && !S.unread[S.conv]; }"))
     chequeo("la cabecera del directo tiene la estrella de favorito", pg.locator(".ph .cvfav").count() == 1)
     # Ir a… con Ctrl+K
-    pg.keyboard.press("Control+k"); pg.wait_for_timeout(200)
+    pg.keyboard.press("Control+k"); pg.wait_for_selector(".modal.ira input:focus")
     chequeo("Ctrl+K abre «Ir a…»", pg.is_visible(".modal.ira"))
     pg.keyboard.type("mapa"); pg.wait_for_timeout(150); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
     chequeo("«Ir a…» lleva a la pantalla elegida", pg.evaluate("window.__mesh.view") == "map" and not pg.is_visible(".modal.ira"))
-    pg.keyboard.press("Control+k"); pg.keyboard.type("lora"); pg.wait_for_timeout(150)
+    pg.keyboard.press("Control+k"); pg.wait_for_selector(".modal.ira input:focus"); pg.keyboard.type("lora"); pg.wait_for_timeout(200)
     chequeo("«Ir a…» encuentra secciones de ajustes", "Configuración de radio" in pg.inner_text(".irares"))
     pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
     chequeo("Esc cierra «Ir a…»", pg.locator(".modal.ira").count() == 0)

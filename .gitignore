@@ -4,6 +4,8 @@ portal/dist/
 android/app/out/
 __pycache__/
 *.pyc
+# PDF que arman los instructivos al compilar (la copia final va a publicado/)
+docs/instructivo-*/*.pdf
 
 # NUNCA subir: clave de firma de la aplicación
 *.jks

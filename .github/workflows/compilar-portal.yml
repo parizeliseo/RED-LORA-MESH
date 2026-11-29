@@ -82,6 +82,10 @@ jobs:
         working-directory: portal
         run: python pruebas/t_pantallas.py
 
+      - name: Conversaciones, filtros y «Ir a…»
+        working-directory: portal
+        run: python pruebas/t_conversaciones.py
+
       - name: Conectado a un nodo de prueba por la red
         working-directory: portal
         run: python pruebas/t_conectado.py

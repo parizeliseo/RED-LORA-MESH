@@ -34,6 +34,7 @@ y el portal ya compilado:
 node build.mjs
 python3 pruebas/t_pantallas.py   # las 46 pantallas en PC y en dos teléfonos
 python3 pruebas/t_carga.py       # 10.000 nodos y 50.000 mensajes, con tiempos máximos
+python3 pruebas/t_conversaciones.py  # lista de conversaciones, filtros, celular e «Ir a…» (Ctrl+K)
 python3 pruebas/t_almacen.py     # historial: paso desde la versión vieja, bloques, copia y restauración
 python3 pruebas/t_conectado.py   # conectado a un nodo simulado (pruebas/nodo_falso.mjs)
 ```

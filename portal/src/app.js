@@ -15,7 +15,7 @@ import * as NPort from "./pb/portnums_pb.js";
 import FIELD_META from "./meta.json";
 import qrcode from "qrcode-generator";
 import jsQR from "jsqr";
-const PORTAL_VER = "1.12", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
+const PORTAL_VER = "1.13", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
 const IS_APP = typeof window !== "undefined" && !!window.AndroidBridge; /* app de Android: Bluetooth, USB, archivos e impresión los da el teléfono */
 const IS_DESK = typeof window !== "undefined" && !!window.__escritorio; /* aplicación de Windows: red, puente MQTT, avisos e impresión los da el programa */
 const ESC = () => (IS_DESK ? window.__escritorio : null);
@@ -139,7 +139,7 @@ const S = {
   view: "messages", sub: "radio.lora", conv: "ch0",
   status: ST.DeviceDisconnected, demo: false, device: null, transport: null,
   me: 0, nodes: new Map(), channels: Array(8).fill(null), cfg: {}, mod: {}, meta: null,
-  msgs: [], logs: [], unread: {}, search: "", msgq: "", msgFoco: null, logPause: false,
+  msgs: [], logs: [], unread: {}, search: "", msgq: "", msgFoco: null, convQ: "", convF: "all", convLista: true, logPause: false,
   form: null, expectReboot: false, reconnecting: false,
   map: { cx: 0, cy: 0, mpp: 100, sel: null, fitted: false },
   pktInfo: new Map(), tele: new Map(), tracks: new Map(), neigh: new Map(), waypoints: new Map(), myInfo: null, metaObj: null,
@@ -905,6 +905,9 @@ if ("serial" in navigator) navigator.serial.addEventListener("disconnect", () =>
 
 /* ───────────────────────── mensajes ───────────────────────── */
 function convOf(m) { return m.dm ? "dm" + (m.mine ? m.to : m.from) : "ch" + m.ch; }
+/* En el celular se ve la lista de conversaciones o una conversación, no las dos a la vez. */
+const esCelu = () => matchMedia("(max-width: 820px)").matches;
+const viendoConv = (k) => S.view === "messages" && S.conv === k && !(S.convLista && esCelu());
 function addMessage(m) {
   const mine = m.from === S.me;
   if (S.msgs.some((x) => x.id === m.id && x.from === m.from)) return;
@@ -929,7 +932,7 @@ function addMessage(m) {
   if (!mine && isAlertText(msg.text)) { S.alerts.set(msg.from, { t, text: String(msg.text).slice(0, 200), ack: false, conv: convOf(msg) }); logEvent("panic", msg.from, String(msg.text).slice(0, 200), t); playEvent("panic", true); notifyMsg(msg, true); scheduleRefresh("all"); }
   else if (!mine) { notifyIncoming(msg); notifyMsg(msg, false); }
   const key = convOf(msg);
-  if (!mine && !(S.view === "messages" && S.conv === key)) S.unread[key] = (S.unread[key] || 0) + 1;
+  if (!mine && !viendoConv(key)) S.unread[key] = (S.unread[key] || 0) + 1;
   scheduleRefresh("msgs"); persistSoon();
 }
 function setMsgState(id, st, why) {
@@ -1250,8 +1253,8 @@ function scheduleRefresh(kind) {
     if (k.has("net")) { renderTopbar(); updRoute(); if (S.view === "settings" && S.sub === "portal.net") updNetView(); }
     if (k.has("nodes") || k.has("config") || k.has("side")) renderSide();
     if (k.has("nodes") || k.has("msgs")) renderRight();
+    if (S.view === "messages") { if (k.has("msgs") || k.has("config")) renderConvList(); else if (k.has("nodes")) convSoon(); }
     if (k.has("nodes")) { if (S.view === "nodes") renderNodesTable(); if (S.view === "map") mapPorDatos(); persistSoon(); }
-    if ((k.has("msgs") || k.has("config")) && S.view === "messages") renderTabs();
     if (k.has("msgs") && S.view === "messages") renderMsgList();
     if (k.has("config") && isCfgView() && !(S.form && S.form.isDirty())) renderMain();
     if (k.has("logs") && S.view === "console") renderLog();
@@ -1365,7 +1368,7 @@ function setView(v, sub) {
   document.body.classList.remove("drawer");
   S.view = v; if (sub) S.sub = sub; else if (DEFSUB[v] && !GROUPS[v].items.some((i) => i[0] === S.sub)) S.sub = DEFSUB[v];
   S.form = null;
-  if (v === "messages") { S.unread[S.conv] = 0; clearNotif(S.conv); if (IS_DESK) noLeidosDesk(); }
+  if (v === "messages" && !(S.convLista && esCelu())) { S.unread[S.conv] = 0; clearNotif(S.conv); if (IS_DESK) noLeidosDesk(); }
   closeMsgMenu();
   scheduleRefresh("all");
 }
@@ -1373,11 +1376,11 @@ function renderBottom() { /* barra inferior para celulares: secciones principale
   let bn = $("#bottomnav"); if (!bn) { bn = el("nav", { id: "bottomnav" }); document.body.append(bn); }
   const unread = Object.values(S.unread).reduce((a, b) => a + b, 0);
   const items = ["messages", "map", "topo", "nodes"].map((id) => NAV.find((n) => n[0] === id)).filter(Boolean);
-  bn.replaceChildren(...items.map(([id, label, d]) => el("button", { class: S.view === id ? "on" : "", onclick: () => setView(id) }, icon(d), el("span", {}, label), id === "messages" && unread ? el("i", { class: "bdg" }, unread > 99 ? "99+" : String(unread)) : null)),
+  bn.replaceChildren(...items.map(([id, label, d]) => el("button", { class: S.view === id ? "on" : "", onclick: () => { if (id === "messages") S.convLista = true; setView(id); } }, icon(d), el("span", {}, label), id === "messages" && unread ? el("i", { class: "bdg" }, unread > 99 ? "99+" : String(unread)) : null)),
     el("button", { class: document.body.classList.contains("drawer") ? "on" : "", onclick: () => toggleDrawer() }, icon("M4 6h16 M4 12h16 M4 18h16"), el("span", {}, "Más")));
 }
 function navBtn(id, label, d, extra, badge) {
-  return el("button", { class: "nav" + (S.view === id ? " on" : ""), onclick: () => setView(id) }, icon(d), el("span", {}, label + (extra || "")), badge ? el("em", { class: "bd" }, badge) : null);
+  return el("button", { class: "nav" + (S.view === id ? " on" : ""), onclick: () => { if (id === "messages") S.convLista = true; setView(id); } }, icon(d), el("span", {}, label + (extra || "")), badge ? el("em", { class: "bd" }, badge) : null);
 }
 /* bloques plegables de la barra lateral: el estado queda guardado en este navegador */
 const BLK_KEY = "meshportal:bloques";
@@ -1406,7 +1409,7 @@ function renderSide() {
   for (const ch of list) {
     const key = "ch" + ch.i, u = S.unread[key], on = S.view === "messages" && S.conv === key;
     const stale = !(connected() && live.length);
-    mid.append(el("button", { class: "nav ch" + (on ? " on" : "") + (stale ? " stale" : ""), title: stale ? "Último estado conocido: conectá el nodo" : "Canal " + ch.i + (ch.primary ? " (primario)" : ""), onclick: () => { if (stale) { toast("Conectá el nodo para usar este canal"); return; } S.conv = key; S.unread[key] = 0; setView("messages"); } }, el("span", { class: "hash" }, "#"), el("span", {}, ch.name), el("small", { class: "chn" }, ch.primary ? "1ª" : String(ch.i)), u ? el("em", { class: "bd" }, u) : null));
+    mid.append(el("button", { class: "nav ch" + (on ? " on" : "") + (stale ? " stale" : ""), title: stale ? "Último estado conocido: conectá el nodo" : "Canal " + ch.i + (ch.primary ? " (primario)" : ""), onclick: () => { if (stale) { toast("Conectá el nodo para usar este canal"); return; } abrirConv(key); } }, el("span", { class: "hash" }, "#"), el("span", {}, ch.name), el("small", { class: "chn" }, ch.primary ? "1ª" : String(ch.i)), u ? el("em", { class: "bd" }, u) : null));
   }
 
   side.append(blk("tools", "Herramientas", "tools", TOOLNAV.map(([id, label, d]) => navBtn(id, label, d))));
@@ -1448,34 +1451,12 @@ function setTheme(t) {
   if (S.view === "map") drawMap();
 }
 /* ───────────────────────── panel derecho (nodos) ───────────────────────── */
-let rightSearch;
-function renderRight() {
+function renderRight() { /* el panel de nodos de la derecha lo reemplazó la lista de conversaciones */
   renderBottom();
-  const r = $("#right");
-  const show = connected() && S.view === "messages";
-  r.style.display = show ? "" : "none";
-  if (!show) return;
-  if (!rightSearch) rightSearch = el("input", { class: "inp", type: "search", placeholder: "Buscar nodos…", oninput: (e) => { S.search = e.target.value; fillRight(); } });
-  if (!r.contains(rightSearch)) { r.replaceChildren(el("div", { class: "rs" }, rightSearch), el("div", { id: "rlist" })); }
-  fillRight();
+  const r = $("#right"); if (r) r.style.display = "none";
 }
-function filteredNodes() {
-  const q = S.search.trim().toLowerCase();
-  return [...S.nodes.values()].filter((n) => n.num !== S.me && (!q || (nodeName(n) + nodeShort(n) + nodeId(n.num)).toLowerCase().includes(q))).sort((a, b) => (isFav(b) - isFav(a)) || (b.lastHeard || 0) - (a.lastHeard || 0));
-}
-function fillRight() {
-  const box = $("#rlist"); if (!box) return;
-  const frag = document.createDocumentFragment();
-  const list = filteredNodes();
-  for (const n of list.slice(0, 150)) {
-    const key = "dm" + n.num, u = S.unread[key];
-    frag.append(el("button", { class: "rnode" + (S.conv === key ? " on" : ""), onclick: () => openDM(n.num) }, avatar(n, 36), el("div", { class: "rn" }, el("b", {}, (isFav(n) ? "★ " : "") + nodeName(n)), el("small", {}, ago(n.lastHeard) + (n.snr != null ? " · SNR " + n.snr.toFixed(1) : ""))), u ? el("em", { class: "bd" }, u) : null));
-  }
-  if (list.length > 150) frag.append(el("div", { class: "muted pad" }, `+${list.length - 150} más (usá el buscador)`));
-  if (!list.length) frag.append(el("div", { class: "muted pad" }, "Sin nodos todavía"));
-  box.replaceChildren(frag);
-}
-function openDM(num) { S.conv = "dm" + num; S.unread[S.conv] = 0; setView("messages"); }
+function openDM(num) { abrirConv("dm" + num); }
+function abrirConv(k) { S.conv = k; S.unread[k] = 0; S.convLista = false; S.msgq = ""; setView("messages"); }
 
 /* ───────────────────────── vistas principales ───────────────────────── */
 /* ── accesibilidad ──────────────────────────────────────────────────────────
@@ -1558,12 +1539,21 @@ function connectScreen() {
       el("button", { class: "btn ghost", onclick: startDemo }, "Ver modo demo (sin nodo)")));
 }
 
-/* ── Mensajes ── */
+/* ── Mensajes ──
+   Dos columnas, como los programas de chat: a la izquierda todas las conversaciones (canales y
+   mensajes directos) con el último mensaje, la hora y los no leídos; a la derecha la que está
+   abierta. En el celular se ve una sola columna y la flecha vuelve a la lista. */
 function viewMessages(m) {
+  const dmN = S.conv.startsWith("dm") ? S.nodes.get(+S.conv.slice(2)) || { num: +S.conv.slice(2) } : null;
+  const sub = dmN ? "Mensaje directo" + (dmN.lastHeard ? " · escuchado " + ago(dmN.lastHeard) : "") + (dmN.hops != null ? " · " + (dmN.hops ? dmN.hops + (dmN.hops === 1 ? " salto" : " saltos") : "directo") : "") + (dmN.viaMqtt ? " · vía MQTT" : "")
+    : "Canal compartido con todos los nodos que usen esta clave";
   const wrap = el("div", { class: "msgview" },
-    el("header", { class: "ph" }, el("div", {}, el("h2", {}, "Mensajes: " + convTitle(S.conv)), el("small", { class: "muted" }, S.conv.startsWith("dm") ? "Mensaje directo" : "Canal compartido con todos los nodos que usen esta clave")),
+    el("header", { class: "ph" }, el("div", { class: "phl" },
+        el("button", { class: "btn ghost cvback", title: "Volver a las conversaciones", "aria-label": "Volver a las conversaciones", onclick: () => { S.convLista = true; renderMain(); } }, "‹"),
+        dmN ? el("span", { class: "avbtn", title: "Ver detalle del nodo", onclick: () => openNodeSheet(dmN.num) }, avatar(dmN, 38)) : el("span", { class: "cvhash big" }, "#"),
+        el("div", { class: "pht" }, el("h2", {}, dmN ? nodeName(dmN) : chName(+S.conv.slice(2))), el("small", { class: "muted" }, sub)),
+        dmN && dmN.num !== S.me ? favBtn(dmN, "cvfav") : null),
       el("div", { class: "phr" }, el("button", { class: "btn ghost", id: "sndbtn", title: "Sonido de mensajes nuevos", onclick: (e) => { sndSave({ on: !sndCfg().on }); e.target.textContent = sndCfg().on ? "🔔 Sonido: sí" : "🔕 Sonido: no"; if (sndCfg().on) playEvent("ch", true); } }, sndCfg().on ? "🔔 Sonido: sí" : "🔕 Sonido: no"), el("button", { class: "btn ghost", id: "schedbadge", onclick: openSchedDialog }, schedBadgeText()), el("button", { class: "btn ghost", onclick: openPrintDialog }, "Imprimir / PDF"))),
-    el("div", { id: "chtabs", class: "chtabs" }),
     el("div", { class: "msgbsq" },
       el("input", { id: "msgbuscar", class: "inp", type: "search", value: S.msgq, "aria-label": "Buscar en todos los mensajes",
         placeholder: "Buscar en todos los mensajes (texto o nombre del nodo)…",
@@ -1576,15 +1566,147 @@ function viewMessages(m) {
       el("input", { id: "msgin", class: "inp", maxlength: 200, autocomplete: "off", placeholder: "Escribí tu mensaje…", oninput: (e) => ($("#cnt").textContent = new TextEncoder().encode(e.target.value).length + "/200") }),
       el("span", { id: "cnt", class: "cnt" }, "0/200"),
       el("button", { class: "btn send", type: "submit", disabled: !ready() }, "Enviar")));
-  m.append(wrap);
-  renderTabs(); renderMsgList(true); updRoute(); drawReplyBar();
+  m.append(el("div", { class: "msgwrap" + (S.convLista ? " lista" : "") }, convPane(), wrap));
+  renderConvList(); renderMsgList(true); updRoute(); drawReplyBar();
 }
-function renderTabs() {
-  const b = $("#chtabs"); if (!b) return;
-  const l = activeChans();
-  b.replaceChildren(...l.map((i) => { const k = "ch" + i, u = S.unread[k]; return el("button", { class: "ctab" + (S.conv === k ? " on" : ""), onclick: () => { S.conv = k; S.unread[k] = 0; setView("messages"); } }, "# " + chName(i), u ? el("em", { class: "bd" }, u) : null); }));
-  b.style.display = l.length ? "" : "none";
+/* ───────────────────────── lista de conversaciones ─────────────────────────
+   El último mensaje de cada conversación sale de un índice que se arma una vez y después solo
+   suma los mensajes nuevos: con 50.000 mensajes guardados no hay que recorrerlos en cada aviso. */
+let convIdx = { n: 0, ult: null, map: new Map() };
+function convUltimos() {
+  const L = S.msgs, n = L.length, ult = n ? L[n - 1] : null;
+  if (convIdx.n === n && convIdx.ult === ult) return convIdx.map;
+  let desde = 0, map;
+  if (convIdx.n && n > convIdx.n && L[convIdx.n - 1] === convIdx.ult) { desde = convIdx.n; map = convIdx.map; } else map = new Map();
+  for (let i = desde; i < n; i++) { const x = L[i], k = convOf(x), p = map.get(k); if (!p || p.t <= x.t) map.set(k, x); }
+  convIdx = { n, ult, map };
+  return map;
 }
+const cuando = (t) => {
+  const d = new Date(t), hoy = new Date(), ayer = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1);
+  if (dayKey(d) === dayKey(hoy)) return hhmm(t);
+  if (dayKey(d) === dayKey(ayer)) return "ayer";
+  if (hoy - d < 6 * 86400000) return dtf("wd", { weekday: "short" }).format(t);
+  return dtf("dm", { day: "2-digit", month: "2-digit" }).format(t);
+};
+const CONV_F = [["all", "Todas"], ["unread", "No leídas"], ["fav", "Favoritas"]];
+function convPane() {
+  const fil = el("div", { class: "cvfil", role: "group", "aria-label": "Mostrar" }, ...CONV_F.map(([k, l]) => el("button", { class: S.convF === k ? "on" : "", "aria-pressed": S.convF === k ? "true" : "false",
+    onclick: (e) => { S.convF = k; for (const b of fil.children) { const on = b === e.currentTarget; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); } renderConvList(); } }, l)));
+  return el("aside", { class: "convpane", "aria-label": "Conversaciones" },
+    el("div", { class: "cvtop" },
+      el("div", { class: "cvh" }, el("b", {}, "Conversaciones"), el("button", { class: "mini", title: "Buscar pantallas, conversaciones o nodos (Ctrl+K)", onclick: abrirIrA }, "Ir a… ", el("kbd", {}, "Ctrl K"))),
+      el("input", { id: "convq", class: "inp", type: "search", value: S.convQ, placeholder: "Buscar conversación…", "aria-label": "Buscar conversación por nombre",
+        oninput: (e) => { S.convQ = e.target.value; renderConvList(); } }),
+      fil),
+    el("div", { id: "convlist", class: "convlist", tabindex: "0", role: "region", "aria-label": "Lista de conversaciones" }),
+    el("div", { class: "cvfoot" }, el("button", { class: "btn ghost", onclick: openNuevoDM, disabled: !connected() }, "✉ Mensaje directo nuevo")));
+}
+function convItem(k, m, n) {
+  const u = S.unread[k] || 0, on = S.conv === k, ch = k.startsWith("ch");
+  const titulo = ch ? chName(+k.slice(2)) : nodeName(n);
+  const pre = m ? (m.mine ? "Vos: " : ch ? nameOf(m.from) + ": " : "") + (m.text || "") : "Todavía no hay mensajes";
+  return el("button", { class: "cvit" + (on ? " on" : "") + (u ? " nl" : "") + (m && !m.mine && isAlertText(m.text) ? " alerta" : ""), "aria-current": on ? "true" : null, onclick: () => abrirConv(k) },
+    ch ? el("span", { class: "cvhash" }, "#") : avatar(n, 40),
+    el("span", { class: "cvt" },
+      el("span", { class: "cvl1" }, el("b", {}, (!ch && isFav(n) ? "★ " : "") + titulo), m ? el("small", {}, cuando(m.t)) : null),
+      el("span", { class: "cvl2" }, el("span", { class: m ? "" : "muted" }, pre), u ? el("em", { class: "bd", "aria-label": u + " sin leer" }, u > 99 ? "99+" : String(u)) : null)));
+}
+const CONV_TOPE = 200;
+/* Las novedades de nodos (nombres, "escuchados hace poco") llegan de a cientos por segundo en una
+   red grande: para eso alcanza con redibujar la lista una vez por segundo. */
+let convT = 0;
+const convSoon = () => { if (!convT) convT = setTimeout(() => { convT = 0; if (S.view === "messages") renderConvList(); }, 1000); };
+function renderConvList() {
+  const box = $("#convlist"); if (!box) return;
+  const ult = convUltimos(), q = sinTildes(S.convQ).trim(), f = S.convF;
+  const pasa = (k, nombre, n) => (!q || sinTildes(nombre + (n ? " " + nodeShort(n) + " " + nodeId(n.num) : "")).includes(q))
+    && (f !== "unread" || (S.unread[k] || 0) > 0) && (f !== "fav" || (n && isFav(n)));
+  const chs = activeChans().map((i) => "ch" + i).filter((k) => pasa(k, chName(+k.slice(2)), null));
+  const dmK = new Set(); for (const k of ult.keys()) if (k.startsWith("dm")) dmK.add(k);
+  if (S.conv.startsWith("dm")) dmK.add(S.conv);
+  if (f === "fav") for (const num of S.favs) if (num !== S.me) dmK.add("dm" + num);
+  const dms = [];
+  for (const k of dmK) { const num = +k.slice(2), n = S.nodes.get(num) || { num }; if (pasa(k, nodeName(n), n)) dms.push([k, ult.get(k), n]); }
+  dms.sort((a, b) => ((b[1] && b[1].t) || 0) - ((a[1] && a[1].t) || 0));
+  const out = [];
+  if (chs.length) out.push(el("div", { class: "cvsec" }, "Canales"), ...chs.map((k) => convItem(k, ult.get(k), null)));
+  if (dms.length) {
+    out.push(el("div", { class: "cvsec" }, "Mensajes directos"), ...dms.slice(0, CONV_TOPE).map(([k, m, n]) => convItem(k, m, n)));
+    if (dms.length > CONV_TOPE) out.push(el("div", { class: "muted pad" }, "+" + (dms.length - CONV_TOPE) + " conversaciones más: buscalas por nombre"));
+  }
+  if (!out.length) out.push(el("div", { class: "muted pad" }, q ? "Ninguna conversación coincide con “" + S.convQ.trim() + "”." : f === "unread" ? "No hay mensajes sin leer." : f === "fav" ? "Todavía no marcaste nodos favoritos (★ en la lista de nodos o en la ficha)." : "Todavía no hay conversaciones."));
+  if (!q && f === "all") { /* escuchados hace poco: un toque abre el mensaje directo */
+    const top = [];
+    for (const n of S.nodes.values()) {
+      if (n.num === S.me || !n.lastHeard) continue;
+      if (top.length < 8) { top.push(n); top.sort((a, b) => b.lastHeard - a.lastHeard); }
+      else if (n.lastHeard > top[7].lastHeard) { top[7] = n; top.sort((a, b) => b.lastHeard - a.lastHeard); }
+    }
+    if (top.length) out.push(el("div", { class: "cvsec" }, "Escuchados hace poco"), el("div", { class: "cvrec" }, ...top.map((n) => el("button", { class: "cvchip", title: nodeName(n) + " · " + ago(n.lastHeard) + " · tocá para escribirle", onclick: () => openDM(n.num) }, avatar(n, 24), el("span", {}, nodeName(n))))));
+  }
+  const st = box.scrollTop; box.replaceChildren(...out); box.scrollTop = st;
+}
+/* Elegir a quién escribirle por privado: buscador sobre todos los nodos conocidos. */
+function openNuevoDM() {
+  const res = el("div", { class: "irares" });
+  const inp = el("input", { class: "inp", type: "search", placeholder: "Nombre, nombre corto o !id del nodo…", "aria-label": "Buscar nodo" });
+  const pintar = () => {
+    const q = sinTildes(inp.value).trim(), l = [];
+    for (const n of S.nodes.values()) { if (n.num === S.me) continue; if (!q || sinTildes(nodeName(n) + " " + nodeShort(n) + " " + nodeId(n.num)).includes(q)) l.push(n); }
+    l.sort((a, b) => (isFav(b) - isFav(a)) || (b.lastHeard || 0) - (a.lastHeard || 0));
+    res.replaceChildren(...(l.length ? l.slice(0, 60).map((n) => el("button", { class: "irait", onclick: () => { dlg.remove(); openDM(n.num); } }, avatar(n, 32), el("span", { class: "cvt" }, el("b", {}, (isFav(n) ? "★ " : "") + nodeName(n)), el("small", { class: "muted" }, nodeShort(n) + " · " + nodeId(n.num) + " · " + ago(n.lastHeard))))) : [el("div", { class: "muted pad" }, S.nodes.size > 1 ? "Ningún nodo coincide." : "Todavía no se escuchó a ningún otro nodo.")]),
+      l.length > 60 ? el("div", { class: "muted pad" }, "+" + (l.length - 60) + " más: escribí parte del nombre") : null);
+  };
+  inp.addEventListener("input", pintar);
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { const b = res.querySelector(".irait"); if (b) b.click(); } });
+  const dlg = el("div", { class: "modal", onclick: (e) => e.target === dlg && dlg.remove() },
+    el("div", { class: "mbox irabox" }, el("h3", {}, "Mensaje directo nuevo"), el("p", { class: "muted" }, "Elegí el nodo. El mensaje le llega solo a él, cifrado con su clave."), inp, res,
+      el("div", { class: "mfoot" }, el("button", { class: "btn ghost", onclick: () => dlg.remove() }, "Cancelar"))));
+  pintar(); document.body.append(dlg); requestAnimationFrame(() => inp.focus());
+}
+/* ───────────────────────── Ir a… (Ctrl+K) ─────────────────────────
+   Un solo buscador para saltar a cualquier pantalla, sección de ajustes, conversación o nodo. */
+function abrirIrA() {
+  if ($(".modal.ira")) return;
+  const res = el("div", { class: "irares", role: "listbox", "aria-label": "Resultados" });
+  const inp = el("input", { class: "inp", type: "search", placeholder: "Pantallas, ajustes, conversaciones o nodos…", "aria-label": "Ir a", role: "combobox", "aria-expanded": "true" });
+  let items = [], sel = 0;
+  const ir = (it) => { dlg.remove(); it.ir(); };
+  const marcar = () => { [...res.querySelectorAll(".irait")].forEach((b, i) => { b.classList.toggle("on", i === sel); b.setAttribute("aria-selected", i === sel ? "true" : "false"); if (i === sel) b.scrollIntoView({ block: "nearest" }); }); };
+  const pintar = () => {
+    const q = sinTildes(inp.value).trim(), ok = (t) => !q || sinTildes(t).includes(q);
+    items = [];
+    for (const [id, l] of [...NAV, ...TOOLNAV]) if (ok(l)) items.push({ g: "Pantallas", t: l, ir: () => { if (id === "messages") S.convLista = true; setView(id); } });
+    for (const [g, o] of Object.entries(GROUPS)) for (const [sb, l] of o.items) if (q && ok(l + " " + o.title)) items.push({ g: "Ajustes", t: l, d: o.title, ir: () => setView(g, sb) });
+    const ult = convUltimos();
+    for (const i of activeChans()) if (ok("# " + chName(i) + " canal")) items.push({ g: "Conversaciones", t: "# " + chName(i), d: "canal", ir: () => abrirConv("ch" + i) });
+    let nd = 0;
+    for (const k of ult.keys()) if (k.startsWith("dm") && nd < 8) { const n = S.nodes.get(+k.slice(2)) || { num: +k.slice(2) }; if (q && ok(nodeName(n) + " " + nodeShort(n))) { nd++; items.push({ g: "Conversaciones", t: nodeName(n), d: "mensaje directo", ir: () => abrirConv(k) }); } }
+    if (q) { let c = 0; for (const n of S.nodes.values()) { if (c >= 8) break; if (ok(nodeName(n) + " " + nodeShort(n) + " " + nodeId(n.num))) { c++; items.push({ g: "Nodos", t: nodeName(n), d: nodeShort(n) + " · " + ago(n.lastHeard), ir: () => openNodeSheet(n.num) }); } } }
+    if (q) { /* primero lo que empieza con lo buscado, después lo que lo tiene en el medio */
+      const nota = (it) => { const t = sinTildes(it.t).replace(/^# /, ""); return t.startsWith(q) ? 0 : (" " + t).includes(" " + q) ? 1 : 2; };
+      const orden = ["Pantallas", "Ajustes", "Conversaciones", "Nodos"];
+      items = items.map((it, i) => [it, nota(it), i]).sort((a, b) => (orden.indexOf(a[0].g) - orden.indexOf(b[0].g)) || (a[1] - b[1]) || (a[2] - b[2])).map((x) => x[0]);
+    }
+    items = items.slice(0, 40); sel = 0;
+    let g0 = ""; const kids = [];
+    items.forEach((it, i) => { if (it.g !== g0) { g0 = it.g; kids.push(el("div", { class: "cvsec" }, it.g)); } kids.push(el("button", { class: "irait", role: "option", onclick: () => ir(it), onmousemove: () => { if (sel !== i) { sel = i; marcar(); } } }, el("span", { class: "cvt" }, el("b", {}, it.t), it.d ? el("small", { class: "muted" }, it.d) : null))); });
+    res.replaceChildren(...(kids.length ? kids : [el("div", { class: "muted pad" }, "Nada coincide con “" + inp.value.trim() + "”.")]));
+    marcar();
+  };
+  inp.addEventListener("input", pintar);
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (items.length) { sel = (sel + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; marcar(); } }
+    else if (e.key === "Enter") { e.preventDefault(); if (items[sel]) ir(items[sel]); }
+  });
+  const dlg = el("div", { class: "modal ira", onclick: (e) => e.target === dlg && dlg.remove() },
+    el("div", { class: "mbox irabox" }, el("h3", {}, "Ir a…"), inp, res, el("small", { class: "muted" }, "↑ ↓ para elegir · Enter para abrir · Esc para cerrar")));
+  pintar(); document.body.append(dlg); requestAnimationFrame(() => inp.focus());
+}
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); const d = $(".modal.ira"); if (d) d.remove(); else abrirIrA(); }
+});
 function msgEl(x) {
   const n = S.nodes.get(x.from) || { num: x.from };
   const left = x.st === "retry" ? Math.max(0, Math.ceil(((x.retryAt || 0) - Date.now()) / 1000)) : 0;
@@ -1653,8 +1775,8 @@ function irAlMensaje(m) {
   const conv = convOf(m);
   S.msgq = ""; const c = $("#msgbuscar"); if (c) c.value = "";
   S.msgFoco = m.id;
-  if (S.conv !== conv) { S.conv = conv; S.unread[conv] = 0; setView("messages"); }
-  else { renderMsgList(false); renderTabs(); }
+  if (S.conv !== conv || S.convLista) { S.conv = conv; S.unread[conv] = 0; S.convLista = false; setView("messages"); }
+  else { renderMsgList(false); renderConvList(); }
   requestAnimationFrame(() => enfocarMensaje());
 }
 /* Lleva la lista hasta el mensaje buscado y lo deja marcado un rato. */
@@ -1765,7 +1887,7 @@ async function toggleFav(n) {
   toast((on ? "★ Favorito: " : "Quitado de favoritos: ") + nodeName(n), on ? "ok" : undefined);
   if (S.device && ready()) { try { await sendAdmin(on ? "setFavoriteNode" : "removeFavoriteNode", n.num); } catch (e) {} }
 }
-const favBtn = (n, cls) => el("button", { class: "favbtn " + (cls || "") + (isFav(n) ? " on" : ""), title: isFav(n) ? "Quitar de favoritos" : "Marcar como favorito", "aria-pressed": isFav(n) ? "true" : "false", onclick: (e) => { e.stopPropagation(); toggleFav(n); } }, isFav(n) ? "★" : "☆");
+const favBtn = (n, cls) => el("button", { class: "favbtn " + (cls || "") + (isFav(n) ? " on" : ""), title: isFav(n) ? "Quitar de favoritos" : "Marcar como favorito", "aria-pressed": isFav(n) ? "true" : "false", onclick: (e) => { e.stopPropagation(); const b = e.currentTarget; toggleFav(n); const on = isFav(n); b.textContent = on ? "★" : "☆"; b.classList.toggle("on", on); b.title = on ? "Quitar de favoritos" : "Marcar como favorito"; b.setAttribute("aria-pressed", on ? "true" : "false"); } }, isFav(n) ? "★" : "☆");
 let nodesSort = { k: "lastHeard", dir: -1 };
 /* ── filtros de la lista de nodos ── */
 const NF_KEY = "meshportal:nodef";
@@ -5104,7 +5226,7 @@ function sysNotify(kind, conv, title, text) {
   } catch (e) {}
 }
 function clearNotif(conv) { if (IS_APP && window.AndroidBridge.clearNotif) { try { window.AndroidBridge.clearNotif(conv); } catch (e) {} } }
-function openConv(k) { if (!k) return; S.conv = k; S.unread[k] = 0; setView("messages"); }
+function openConv(k) { if (!k) return; abrirConv(k); }
 function notifyMsg(msg, alert) {
   const n = S.nodes.get(msg.from), who = n ? nodeName(n) : nameOf(msg.from), conv = convOf(msg);
   if (alert) return sysNotify("alerta", conv, "🚨 ALERTA de " + who, msg.text);

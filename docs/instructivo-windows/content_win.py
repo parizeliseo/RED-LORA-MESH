@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 # Instructivo de la aplicación para Windows. Mismos tipos de bloque que los otros instructivos.
 # ("fig", imagen, epígrafe, [leyenda], [(x, y) de cada número rojo, en píxeles de la captura])
-VERSION = "1.12"
-FECHA = "18 de noviembre de 2026"
+VERSION = "1.13"
+FECHA = "29 de noviembre de 2026"
 CH = []
 def ch(title, *blocks): CH.append((title, list(blocks)))
 
@@ -34,8 +34,8 @@ ch("Antes de empezar",
    ["Permisos", "<b>No hace falta ser administrador</b>: se instala solo para tu usuario."]]),
  ("h3", "Qué archivo usar"),
  ("table", ["Archivo", "Para qué"], [
-   ["OPEN-SOURCE-PARIZ-Windows-1.12.0-instalador.exe", "<b>El recomendado.</b> Instala el programa con accesos directos en el escritorio y en el menú Inicio, y se puede desinstalar desde la configuración de Windows."],
-   ["OPEN-SOURCE-PARIZ-Windows-1.12.0-portable.zip", "La versión <b>portable</b>: no se instala. Se descomprime en cualquier carpeta o en un pendrive y se abre <b>OPEN SOURCE PARIZ.exe</b>. Útil en PCs donde no se puede instalar nada."]]),
+   ["OPEN-SOURCE-PARIZ-Windows-1.13.0-instalador.exe", "<b>El recomendado.</b> Instala el programa con accesos directos en el escritorio y en el menú Inicio, y se puede desinstalar desde la configuración de Windows."],
+   ["OPEN-SOURCE-PARIZ-Windows-1.13.0-portable.zip", "La versión <b>portable</b>: no se instala. Se descomprime en cualquier carpeta o en un pendrive y se abre <b>OPEN SOURCE PARIZ.exe</b>. Útil en PCs donde no se puede instalar nada."]]),
  ("p", "Los dos archivos se entregan junto con este instructivo. También están en la página del proyecto en GitHub: <b>github.com/parizeliseo/RED-LORA-MESH</b> → pestaña <b>Actions</b> → <b>Aplicación de Windows</b> → la última ejecución con tilde verde → <b>Artifacts</b> → <b>OPEN-SOURCE-PARIZ-Windows</b> (GitHub pide iniciar sesión para bajarlo y lo entrega dentro de un .zip)."),
  ("h3", "El controlador del chip USB"),
  ("p", "Para que Windows vea el nodo por cable tiene que reconocer el chip USB de la placa. Windows 10 y 11 suelen instalarlo solos la primera vez que enchufás el nodo (con Internet). Si al enchufarlo no aparece ningún puerto <b>COM</b> nuevo, hay que instalarlo a mano:"),
@@ -49,7 +49,7 @@ ch("Antes de empezar",
 ch("Instalar paso a paso",
  ("p", "La instalación lleva menos de un minuto. Las pantallas del instalador son de Windows y pueden variar un poco según la versión; los nombres de los botones son los que se ven en un Windows en castellano."),
  ("steps", [
-   "Hacé doble clic en <b>OPEN-SOURCE-PARIZ-Windows-1.12.0-instalador.exe</b> (si lo bajaste de GitHub, primero descomprimí el .zip).",
+   "Hacé doble clic en <b>OPEN-SOURCE-PARIZ-Windows-1.13.0-instalador.exe</b> (si lo bajaste de GitHub, primero descomprimí el .zip).",
    "Windows muestra un cartel azul <b>«Windows protegió su PC»</b>. Aparece porque el programa no está firmado con un certificado comercial (que cuesta dinero cada año), no porque tenga algo raro. Tocá <b>«Más información»</b> y después <b>«Ejecutar de todas formas»</b>.",
    "Se abre el instalador de <b>OPEN SOURCE PARIZ</b> en castellano. Leé la licencia (GPL-3.0, la del software libre) y tocá <b>«Acepto»</b>.",
    "El instalador pregunta <b>«¿Para quién se instalará esta aplicación?»</b>. Dejá <b>«Solo para mí»</b>: no pide permisos de administrador. «Cualquiera que utilice este ordenador (todos los usuarios)» sí los pide. Tocá <b>«Siguiente»</b>.",
@@ -59,7 +59,7 @@ ch("Instalar paso a paso",
  ("warn", "<b>Si el antivirus lo bloquea o lo pone en cuarentena:</b> pasa a veces con programas nuevos sin firma comercial. Usá solo el instalador que recibiste del proyecto o el de GitHub Actions y, si estás seguro del origen, restauralo desde el antivirus y agregalo como excepción. Si la PC es de una institución, consultá antes con quien la administra."),
  ("h3", "Usar la versión portable (sin instalar)"),
  ("steps", [
-   "Clic derecho en <b>OPEN-SOURCE-PARIZ-Windows-1.12.0-portable.zip</b> → <b>«Extraer todo…»</b> → elegí la carpeta (puede ser un pendrive) → <b>«Extraer»</b>.",
+   "Clic derecho en <b>OPEN-SOURCE-PARIZ-Windows-1.13.0-portable.zip</b> → <b>«Extraer todo…»</b> → elegí la carpeta (puede ser un pendrive) → <b>«Extraer»</b>.",
    "Entrá en la carpeta y hacé doble clic en <b>OPEN SOURCE PARIZ.exe</b>. Si aparece «Windows protegió su PC», igual que arriba: <b>«Más información» → «Ejecutar de todas formas»</b>.",
    "No muevas el .exe fuera de su carpeta: necesita los demás archivos que están al lado."]),
  ("note", "La versión instalada y la portable guardan sus datos en el mismo lugar de la PC (ver capítulo «Actualizar, desinstalar y dónde quedan los datos»). Si usás las dos en la misma computadora, ven los mismos mensajes y ajustes. Abrí una sola por vez: si ya hay una abierta, la segunda solo trae al frente la ventana de la primera."),
@@ -73,7 +73,7 @@ ch("Abrir el programa por primera vez",
    "<b>Formas de conectar:</b> USB (cable), Bluetooth o Red (WiFi / LAN).",
    "<b>Agregar conexión…:</b> para guardar un nodo de red con nombre y dirección.",
    "<b>Ver modo demo (sin nodo):</b> carga una red de ejemplo para conocer el programa sin tener un nodo.",
-   "<b>Versión del software:</b> confirma qué versión estás usando: <i>Portal: 1.12 (Windows)</i> y la fecha."],
+   "<b>Versión del software:</b> confirma qué versión estás usando: <i>Portal: 1.13 (Windows)</i> y la fecha."],
   [(378, 24), (238, 137), (598, 393), (723, 450), (700, 711), (210, 797)]),
  ("tip", "<b>Para aprender sin nodo:</b> tocá <b>Ver modo demo (sin nodo)</b>. El programa se llena con cinco nodos, mensajes y telemetría de ejemplo, y todo se puede tocar sin riesgo: nada sale por radio. Las capturas de este instructivo están hechas en modo demo. Para salir del modo demo, tocá <b>Desconectar</b> al final del menú lateral."),
  ("p", "Si la ventana te queda chica o grande, cambiale el tamaño desde los bordes o hacé doble clic en la barra de título para maximizarla: el programa recuerda el tamaño y el lugar para la próxima vez. Con <b>Ctrl +</b> y <b>Ctrl −</b> agrandás o achicás el contenido, y <b>Ctrl+0</b> lo vuelve al tamaño normal."),
@@ -150,7 +150,7 @@ ch("Conectar el nodo por la red (WiFi o cable)",
 )
 
 ch("La ventana principal",
- ("p", "Una vez conectado (o en modo demo), la ventana se divide en tres zonas: la <b>barra superior</b>, el <b>menú lateral</b> y el <b>área de trabajo</b>. En la pantalla de Mensajes se agrega a la derecha la lista de nodos."),
+ ("p", "Una vez conectado (o en modo demo), la ventana se divide en tres zonas: la <b>barra superior</b>, el <b>menú lateral</b> y el <b>área de trabajo</b>. En la pantalla de Mensajes, el área de trabajo tiene dos columnas: la lista de conversaciones y la conversación abierta."),
  ("fig", "w07_mensajes", "Ventana principal con la pantalla de Mensajes", [
    "<b>Reloj:</b> hora UTC (para coordinar con otras estaciones) y hora local con su diferencia. Salen del reloj de la PC.",
    "<b>EMERGENCIAS:</b> abre el cuadro de alerta (capítulo 10).",
@@ -162,12 +162,16 @@ ch("La ventana principal",
    "<b>Canales</b> cargados en el nodo, con la cantidad de mensajes sin leer.",
    "<b>Estado del módulo:</b> batería, tensión y uso del canal de tu nodo.",
    "<b>Sonido, Programar mensaje e Imprimir / PDF.</b>",
-   "<b>Pestañas de canales y buscador</b> de mensajes.",
+   "<b>Ir a… (Ctrl+K):</b> buscador para saltar a cualquier pantalla, ajuste, conversación o nodo.",
+   "<b>Buscar conversación</b> y los filtros <i>Todas</i>, <i>No leídas</i> y <i>Favoritas</i>.",
+   "<b>Conversaciones:</b> canales y mensajes directos con el último mensaje, la hora y los no leídos.",
+   "<b>Escuchados hace poco:</b> clic en un nodo para escribirle un mensaje directo.",
+   "<b>Mensaje directo nuevo:</b> elegís cualquier nodo de la lista.",
+   "<b>Buscador</b> en todos los mensajes guardados.",
    "<b>⋯ de cada mensaje:</b> responder, reaccionar, copiar.",
    "<b>Se enviará por:</b> si el mensaje va a salir por LoRa, por MQTT o por los dos.",
-   "<b>Cuadro de texto</b> (hasta 200 caracteres) y <b>Enviar</b>.",
-   "<b>Lista de nodos:</b> clic en uno para escribirle un mensaje directo."],
-  [(412, 46), (590, 46), (733, 46), (866, 46), (1003, 46), (1175, 46), (238, 166), (238, 458), (210, 713), (622, 64), (518, 146), (745, 262), (620, 784), (1065, 812), (1345, 105)]),
+   "<b>Cuadro de texto</b> (hasta 200 caracteres) y <b>Enviar</b>."],
+  [(412, 46), (587, 46), (730, 46), (863, 46), (1001, 46), (1172, 46), (238, 166), (238, 487), (210, 713), (918, 66), (529, 58), (566, 121), (276, 257), (570, 503), (302, 833), (1340, 149), (1060, 232), (604, 784), (1220, 812)]),
  ("h3", "Menú lateral"),
  ("ul", ["<b>Navegación:</b> Mensajes, Mapa, Topología, Ajustes y Nodos.",
          "<b>Configuración:</b> radio, dispositivo y módulo del propio nodo (capítulo 18).",
@@ -186,6 +190,7 @@ ch("La ventana principal",
  ("table", ["Atajo", "Qué hace"], [
    ["Ctrl+1 … Ctrl+6", "Mensajes, Mapa, Nodos, Topología, Telemetría, Novedades y guardia."],
    ["Ctrl+,", "Ajustes."],
+   ["Ctrl+K", "<b>Ir a…</b>: buscador para saltar a cualquier pantalla, ajuste, conversación o nodo."],
    ["Ctrl+P", "Parte de situación."],
    ["Ctrl+W", "Cierra la ventana (el programa sigue en la bandeja)."],
    ["Ctrl+Q", "Sale del programa del todo."],
@@ -198,10 +203,14 @@ ch("La ventana principal",
 )
 
 ch("Mensajes",
- ("p", "La pantalla <b>Mensajes</b> reúne las conversaciones: arriba las pestañas de los <b>canales</b> cargados en el nodo (en el ejemplo, # DEMOmesh y # PRUEBAS) y a la derecha la lista de nodos para los <b>mensajes directos</b>. Cada mensaje lleva quién lo mandó, la hora y, en los tuyos, el estado de envío."),
+ ("p", "La pantalla <b>Mensajes</b> tiene dos columnas. A la izquierda, la lista de <b>conversaciones</b>: los <b>canales</b> cargados en el nodo (en el ejemplo, # DEMOmesh y # PRUEBAS) y debajo los <b>mensajes directos</b>, del más reciente al más viejo, cada uno con su último mensaje, la hora y los no leídos. A la derecha, la conversación abierta: cada mensaje lleva quién lo mandó, la hora y, en los tuyos, el estado de envío."),
+ ("ul", ["<b>Buscar conversación</b> filtra por el nombre del canal o del nodo (también por la sigla o el !id).",
+         "<b>Todas / No leídas / Favoritas</b> cambian lo que muestra la lista. Favoritos son los nodos con ★.",
+         "<b>Escuchados hace poco</b> y <b>Mensaje directo nuevo</b> sirven para escribirle a un nodo con el que todavía no hablaste.",
+         "La estrella ☆ de la cabecera de un mensaje directo marca o desmarca ese nodo como favorito."]),
  ("h3", "Enviar un mensaje"),
  ("steps", [
-   "Elegí el canal en las pestañas de arriba, o hacé clic en un nodo de la lista de la derecha para un mensaje directo.",
+   "Hacé clic en la conversación de la lista de la izquierda: un canal o un mensaje directo.",
    "Escribí en <b>Escribí tu mensaje…</b>. El contador muestra cuántos de los 200 caracteres llevás (los acentos y emojis ocupan más).",
    "Presioná <b>Enter</b> o tocá <b>Enviar</b>."]),
  ("table", ["Marca en el mensaje", "Significado"], [
@@ -472,7 +481,7 @@ ch("Copia de seguridad y pasar los datos",
 
 ch("Actualizar, desinstalar y dónde quedan los datos",
  ("h3", "Qué versión tengo"),
- ("p", "En el menú lateral, <b>Versión del software</b> dice <i>Portal: 1.12 (Windows)</i> y la fecha. También en <b>Ayuda → Acerca de OPEN SOURCE PARIZ</b>."),
+ ("p", "En el menú lateral, <b>Versión del software</b> dice <i>Portal: 1.13 (Windows)</i> y la fecha. También en <b>Ayuda → Acerca de OPEN SOURCE PARIZ</b>."),
  ("h3", "Actualizar a una versión nueva"),
  ("steps", [
    "Cerrá el programa del todo: clic derecho en el ícono de la bandeja → <b>Salir</b>.",

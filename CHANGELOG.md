@@ -5,6 +5,48 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
 
 ---
 
+## 1.13 — 29 de noviembre de 2026
+
+La pantalla de **Mensajes** se ordena como los programas de chat, en el portal y en las dos
+aplicaciones.
+
+### Lista de conversaciones
+
+- **Dos columnas:** a la izquierda todas las conversaciones —canales y mensajes directos— con el
+  último mensaje, la hora y los no leídos; a la derecha la conversación abierta. Reemplaza a las
+  pestañas de canales y a la lista de nodos de la derecha (que en pantallas medianas ni se veía).
+- Los **mensajes directos** aparecen solos en la lista apenas hay uno, del más reciente al más
+  viejo. Antes había que buscar el nodo para volver a una conversación privada.
+- **Filtros** *Todas*, *No leídas* y *Favoritas*, y un buscador por nombre, sigla o !id.
+- **Escuchados hace poco:** los últimos nodos oídos, a un toque de un mensaje directo.
+- **Mensaje directo nuevo:** buscador con todos los nodos conocidos.
+- La cabecera del directo muestra el nodo (cuándo se lo escuchó, saltos, si llega por MQTT) y una
+  estrella para marcarlo como favorito.
+- Una conversación con una **alerta de pánico** queda marcada con una raya roja en la lista.
+- **En el celular** se ve una columna por vez: la lista, y al tocar una conversación, la
+  conversación a pantalla completa con una flecha para volver. Ahora los mensajes directos se ven
+  también en el celular.
+
+### Ir a… (Ctrl+K)
+
+- Un buscador único para saltar a cualquier **pantalla**, **sección de ajustes**, **conversación**
+  o **nodo**. Se maneja con el teclado: ↑ ↓, Enter y Esc. También desde el botón *Ir a…* de la lista.
+
+### Rendimiento
+
+- El último mensaje de cada conversación sale de un índice que solo suma lo nuevo: con 5.000 nodos
+  y 50.000 mensajes la lista se redibuja en unos 10 ms.
+- Con cientos de novedades de nodos por segundo, la lista se actualiza una vez por segundo y la
+  pantalla sigue a 60 cuadros.
+
+### Pruebas e instructivos
+
+- Prueba nueva `portal/pruebas/t_conversaciones.py` (lista, filtros, no leídos, celular, Ir a…,
+  carga), también en las comprobaciones automáticas de GitHub.
+- Los tres instructivos explican la pantalla nueva, con capturas al día.
+
+---
+
 ## 1.12 — 19 de noviembre de 2026
 
 Más capacidad y más velocidad en el portal y en las dos aplicaciones (comparten el mismo portal).

@@ -129,6 +129,20 @@ kbd{font:600 10.5px/1 inherit;border:1px solid var(--line);border-bottom-width:2
  .cvh .mini{display:none}
  .cvit{min-height:62px}
 }
+/* novedades del firmware 2.8 y menciones */
+.otraradio{border:1px dashed var(--warnink,#b45309);color:var(--warnink,#b45309);border-radius:6px;padding:0 6px;font-size:11px;margin-right:4px}
+.infokv.otraradio{border:0;padding:0;font-size:12.5px;margin:0}
+.msg .firma{color:var(--ok,#16a34a);font-weight:600}
+.mencion{border:0;background:var(--acc2);color:var(--acc);font:inherit;font-weight:700;border-radius:6px;padding:0 4px;cursor:pointer}
+.mencion.yo{background:var(--acc);color:var(--accink)}
+.msg.conmencion .bub{box-shadow:inset 3px 0 0 var(--acc)}
+.bd.men{background:var(--acc)!important;color:var(--accink)!important}
+.composer{position:relative}
+.sugmenc{position:absolute;left:20px;bottom:100%;margin-bottom:6px;width:min(360px,calc(100% - 40px));background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px;display:grid;gap:2px;z-index:30}
+.cnt.exc{color:var(--err);font-weight:700}
+.banner.aviso{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.kvgrid{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:13.5px;max-height:60vh;overflow:auto}
+@media(max-width:600px){.kvgrid{grid-template-columns:1fr}.kvgrid>.muted{margin-top:6px}}
 /* tablas */
 .nodesview,.consoleview{display:flex;flex-direction:column;flex:1;min-height:0}
 .tblwrap{overflow:auto;flex:1}

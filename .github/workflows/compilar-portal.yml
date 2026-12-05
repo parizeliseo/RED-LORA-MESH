@@ -90,6 +90,10 @@ jobs:
         working-directory: portal
         run: python pruebas/t_conectado.py
 
+      - name: Novedades del firmware 2.8 (firmas, acuses, menciones, geocercas)
+        working-directory: portal
+        run: python pruebas/t_firmware28.py
+
       - name: Historial grande guardado (IndexedDB), copia y restauración
         working-directory: portal
         run: python pruebas/t_almacen.py

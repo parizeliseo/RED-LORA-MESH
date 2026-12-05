@@ -19,14 +19,15 @@ with sync_playwright() as p:
     b = p.chromium.launch(); ctx = b.new_context()
     # 1) datos en el formato viejo (localStorage), como los deja la versión 1.11
     pg = ctx.new_page(); sin_red(pg); pg.on("pageerror", lambda e: print("ERROR JS:", e)); pg.on("dialog", lambda d: d.accept())
-    pg.goto(PORTAL); pg.wait_for_timeout(500)
-    pg.evaluate("""(me) => { const ahora = Date.now(); const msgs = []; for (let i = 0; i < 3000; i++) msgs.push({ id: 100 + i, t: ahora - (3000 - i) * 5000, from: 0x11, to: 0xffffffff, ch: 0, text: "viejo " + i, mine: false });
+    # Se siembran antes de que arranque el portal, en la misma página: sembrar y recargar no sirve
+    # con file:// en Chromium, que a veces abre la recarga con un localStorage vacío.
+    pg.add_init_script("if (!sessionStorage.getItem('sembrado')) { sessionStorage.setItem('sembrado', '1'); (" + """(me) => { const ahora = Date.now(); const msgs = []; for (let i = 0; i < 3000; i++) msgs.push({ id: 100 + i, t: ahora - (3000 - i) * 5000, from: 0x11, to: 0xffffffff, ch: 0, text: "viejo " + i, mine: false });
       localStorage.setItem(`meshportal:${me}:msgs`, JSON.stringify(msgs));
       localStorage.setItem(`meshportal:${me}:nodes`, JSON.stringify([{ num: 0x11, user: { longName: "Nodo viejo", shortName: "VIEJ" }, lastHeard: 1 }]));
       localStorage.setItem(`meshportal:${me}:tele`, JSON.stringify({ tele: { 17: { dev: { last: { batteryLevel: 80 }, t: ahora, hist: [{ t: ahora, batteryLevel: 80 }] } } }, tracks: { 17: [{ t: ahora, lat: -40, lon: -71 }] } }));
       localStorage.setItem("meshportal:events", JSON.stringify([{ t: ahora, kind: "up", num: 17, name: "Nodo viejo", text: "" }]));
-      localStorage.setItem("meshportal:net", JSON.stringify({ v: 3, enabled: false })); }""", ME)
-    pg.reload(); pg.wait_for_timeout(1500)
+      localStorage.setItem("meshportal:net", JSON.stringify({ v: 3, enabled: false })); }""" + ")(" + str(ME) + "); }")
+    pg.goto(PORTAL); pg.wait_for_timeout(1500)
     quedan = pg.evaluate("() => Object.keys(localStorage).filter(k => /:(msgs|nodes|tele)$|meshportal:events$/.test(k))")
     chequeo("la mudanza vacía el lugar viejo", quedan == [], quedan)
     chequeo("los ajustes chicos quedan donde estaban", pg.evaluate("() => !!localStorage.getItem('meshportal:net')"))

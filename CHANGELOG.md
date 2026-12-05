@@ -5,6 +5,49 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
 
 ---
 
+## 1.14 — 5 de diciembre de 2026
+
+Puesta al día con el **firmware 2.8** y con el cliente web oficial nuevo, en el portal y en las
+dos aplicaciones. Lo nuevo de 2.8 se lee con los descriptores de protocolo propios (iguales a los
+oficiales del 4 de diciembre de 2026), porque la librería de conexión todavía decodifica con 2.7.
+
+### Firmware 2.8
+
+- **Mensajes firmados:** los que llegan con firma verificada muestran *firmado ✓*.
+- **Entrega verificada:** un mensaje directo con la prueba criptográfica de recepción pasa a
+  *entrega verificada ✓✓* (antes solo había *entregado ✓*).
+- **Nodos escuchados con otra configuración de radio** (dato de 2.8.1): etiqueta *otra radio* en
+  la lista, la ficha, el mapa y la cabecera del mensaje directo, y filtro *Alcance → Mi
+  configuración*. Un paquete recibido por radio la saca sola.
+- **Geocercas** de los puntos de referencia: el mapa dibuja el círculo o el rectángulo y dice si
+  avisa al entrar o al salir.
+- **Cambio de número de nodo:** con 2.8 el número sale de la clave pública. Si el nodo conectado no
+  tiene historial y en el equipo hay historial de otro número, se ofrece *Traer historial*
+  (los mensajes propios pasan al número nuevo).
+- **Avisos arriba de la pantalla:** región sin elegir, transmisión desactivada (solo recepción) y
+  firmware 2.8.0 retirado.
+- **Presets nuevos** con su nombre de canal correcto (Long Turbo, Medium Turbo, Tiny Fast, Tiny
+  Slow, Lite y Narrow): de ese nombre salen la frecuencia del canal principal y su nombre en MQTT.
+  Con parámetros manuales el canal se llama *Custom*, como en el firmware.
+- **Nombre largo:** con 2.8 se controla el límite de 24 bytes antes de guardar.
+- El texto de LoRa aclara que desde 2.8 el cambio de región o preset se aplica sin reiniciar.
+
+### Mensajes (como el cliente web nuevo)
+
+- **Menciones @:** al escribir *@* aparecen hasta 5 nodos; en el aire viaja `@!id`, igual que en
+  las aplicaciones oficiales, y se muestra como *@Nombre*. Las menciones a tu nodo se resaltan,
+  la conversación muestra *@* con los no leídos y avisa aunque el canal esté silenciado.
+- **Detalles del mensaje** (menú ⋯): hora, de y para, cómo llegó, señal, saltos, quién lo
+  retransmitió, cifrado, firma y acuse.
+- *@ Mencionar a…* en el menú de los mensajes de canal.
+
+### Pruebas
+
+- Prueba nueva `portal/pruebas/t_firmware28.py` con el nodo de prueba imitando 2.8.1 (otra
+  radio, firmas, acuses con prueba, menciones, geocerca y cambio de número). También en GitHub.
+
+---
+
 ## 1.13 — 29 de noviembre de 2026
 
 La pantalla de **Mensajes** se ordena como los programas de chat, en el portal y en las dos

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 # Instructivo de la aplicación para Windows. Mismos tipos de bloque que los otros instructivos.
 # ("fig", imagen, epígrafe, [leyenda], [(x, y) de cada número rojo, en píxeles de la captura])
-VERSION = "1.13"
-FECHA = "29 de noviembre de 2026"
+VERSION = "1.14"
+FECHA = "5 de diciembre de 2026"
 CH = []
 def ch(title, *blocks): CH.append((title, list(blocks)))
 
@@ -34,8 +34,8 @@ ch("Antes de empezar",
    ["Permisos", "<b>No hace falta ser administrador</b>: se instala solo para tu usuario."]]),
  ("h3", "Qué archivo usar"),
  ("table", ["Archivo", "Para qué"], [
-   ["OPEN-SOURCE-PARIZ-Windows-1.13.0-instalador.exe", "<b>El recomendado.</b> Instala el programa con accesos directos en el escritorio y en el menú Inicio, y se puede desinstalar desde la configuración de Windows."],
-   ["OPEN-SOURCE-PARIZ-Windows-1.13.0-portable.zip", "La versión <b>portable</b>: no se instala. Se descomprime en cualquier carpeta o en un pendrive y se abre <b>OPEN SOURCE PARIZ.exe</b>. Útil en PCs donde no se puede instalar nada."]]),
+   ["OPEN-SOURCE-PARIZ-Windows-1.14.0-instalador.exe", "<b>El recomendado.</b> Instala el programa con accesos directos en el escritorio y en el menú Inicio, y se puede desinstalar desde la configuración de Windows."],
+   ["OPEN-SOURCE-PARIZ-Windows-1.14.0-portable.zip", "La versión <b>portable</b>: no se instala. Se descomprime en cualquier carpeta o en un pendrive y se abre <b>OPEN SOURCE PARIZ.exe</b>. Útil en PCs donde no se puede instalar nada."]]),
  ("p", "Los dos archivos se entregan junto con este instructivo. También están en la página del proyecto en GitHub: <b>github.com/parizeliseo/RED-LORA-MESH</b> → pestaña <b>Actions</b> → <b>Aplicación de Windows</b> → la última ejecución con tilde verde → <b>Artifacts</b> → <b>OPEN-SOURCE-PARIZ-Windows</b> (GitHub pide iniciar sesión para bajarlo y lo entrega dentro de un .zip)."),
  ("h3", "El controlador del chip USB"),
  ("p", "Para que Windows vea el nodo por cable tiene que reconocer el chip USB de la placa. Windows 10 y 11 suelen instalarlo solos la primera vez que enchufás el nodo (con Internet). Si al enchufarlo no aparece ningún puerto <b>COM</b> nuevo, hay que instalarlo a mano:"),
@@ -49,7 +49,7 @@ ch("Antes de empezar",
 ch("Instalar paso a paso",
  ("p", "La instalación lleva menos de un minuto. Las pantallas del instalador son de Windows y pueden variar un poco según la versión; los nombres de los botones son los que se ven en un Windows en castellano."),
  ("steps", [
-   "Hacé doble clic en <b>OPEN-SOURCE-PARIZ-Windows-1.13.0-instalador.exe</b> (si lo bajaste de GitHub, primero descomprimí el .zip).",
+   "Hacé doble clic en <b>OPEN-SOURCE-PARIZ-Windows-1.14.0-instalador.exe</b> (si lo bajaste de GitHub, primero descomprimí el .zip).",
    "Windows muestra un cartel azul <b>«Windows protegió su PC»</b>. Aparece porque el programa no está firmado con un certificado comercial (que cuesta dinero cada año), no porque tenga algo raro. Tocá <b>«Más información»</b> y después <b>«Ejecutar de todas formas»</b>.",
    "Se abre el instalador de <b>OPEN SOURCE PARIZ</b> en castellano. Leé la licencia (GPL-3.0, la del software libre) y tocá <b>«Acepto»</b>.",
    "El instalador pregunta <b>«¿Para quién se instalará esta aplicación?»</b>. Dejá <b>«Solo para mí»</b>: no pide permisos de administrador. «Cualquiera que utilice este ordenador (todos los usuarios)» sí los pide. Tocá <b>«Siguiente»</b>.",
@@ -59,7 +59,7 @@ ch("Instalar paso a paso",
  ("warn", "<b>Si el antivirus lo bloquea o lo pone en cuarentena:</b> pasa a veces con programas nuevos sin firma comercial. Usá solo el instalador que recibiste del proyecto o el de GitHub Actions y, si estás seguro del origen, restauralo desde el antivirus y agregalo como excepción. Si la PC es de una institución, consultá antes con quien la administra."),
  ("h3", "Usar la versión portable (sin instalar)"),
  ("steps", [
-   "Clic derecho en <b>OPEN-SOURCE-PARIZ-Windows-1.13.0-portable.zip</b> → <b>«Extraer todo…»</b> → elegí la carpeta (puede ser un pendrive) → <b>«Extraer»</b>.",
+   "Clic derecho en <b>OPEN-SOURCE-PARIZ-Windows-1.14.0-portable.zip</b> → <b>«Extraer todo…»</b> → elegí la carpeta (puede ser un pendrive) → <b>«Extraer»</b>.",
    "Entrá en la carpeta y hacé doble clic en <b>OPEN SOURCE PARIZ.exe</b>. Si aparece «Windows protegió su PC», igual que arriba: <b>«Más información» → «Ejecutar de todas formas»</b>.",
    "No muevas el .exe fuera de su carpeta: necesita los demás archivos que están al lado."]),
  ("note", "La versión instalada y la portable guardan sus datos en el mismo lugar de la PC (ver capítulo «Actualizar, desinstalar y dónde quedan los datos»). Si usás las dos en la misma computadora, ven los mismos mensajes y ajustes. Abrí una sola por vez: si ya hay una abierta, la segunda solo trae al frente la ventana de la primera."),
@@ -73,7 +73,7 @@ ch("Abrir el programa por primera vez",
    "<b>Formas de conectar:</b> USB (cable), Bluetooth o Red (WiFi / LAN).",
    "<b>Agregar conexión…:</b> para guardar un nodo de red con nombre y dirección.",
    "<b>Ver modo demo (sin nodo):</b> carga una red de ejemplo para conocer el programa sin tener un nodo.",
-   "<b>Versión del software:</b> confirma qué versión estás usando: <i>Portal: 1.13 (Windows)</i> y la fecha."],
+   "<b>Versión del software:</b> confirma qué versión estás usando: <i>Portal: 1.14 (Windows)</i> y la fecha."],
   [(378, 24), (238, 137), (598, 393), (723, 450), (700, 711), (210, 797)]),
  ("tip", "<b>Para aprender sin nodo:</b> tocá <b>Ver modo demo (sin nodo)</b>. El programa se llena con cinco nodos, mensajes y telemetría de ejemplo, y todo se puede tocar sin riesgo: nada sale por radio. Las capturas de este instructivo están hechas en modo demo. Para salir del modo demo, tocá <b>Desconectar</b> al final del menú lateral."),
  ("p", "Si la ventana te queda chica o grande, cambiale el tamaño desde los bordes o hacé doble clic en la barra de título para maximizarla: el programa recuerda el tamaño y el lugar para la próxima vez. Con <b>Ctrl +</b> y <b>Ctrl −</b> agrandás o achicás el contenido, y <b>Ctrl+0</b> lo vuelve al tamaño normal."),
@@ -481,7 +481,7 @@ ch("Copia de seguridad y pasar los datos",
 
 ch("Actualizar, desinstalar y dónde quedan los datos",
  ("h3", "Qué versión tengo"),
- ("p", "En el menú lateral, <b>Versión del software</b> dice <i>Portal: 1.13 (Windows)</i> y la fecha. También en <b>Ayuda → Acerca de OPEN SOURCE PARIZ</b>."),
+ ("p", "En el menú lateral, <b>Versión del software</b> dice <i>Portal: 1.14 (Windows)</i> y la fecha. También en <b>Ayuda → Acerca de OPEN SOURCE PARIZ</b>."),
  ("h3", "Actualizar a una versión nueva"),
  ("steps", [
    "Cerrá el programa del todo: clic derecho en el ícono de la bandeja → <b>Salir</b>.",
@@ -501,6 +501,31 @@ ch("Actualizar, desinstalar y dónde quedan los datos",
  ("note", "Al desinstalar, <b>los datos no se borran</b>: si lo volvés a instalar, está todo como lo dejaste. Para borrarlo todo, después de desinstalar eliminá a mano la carpeta <b>AppData\\Roaming\\OPEN SOURCE PARIZ</b> (antes guardá una copia de seguridad si te puede hacer falta). La versión portable se desinstala borrando su carpeta."),
  ("h3", "Si algo falla: el registro de diagnóstico"),
  ("p", "<b>Ayuda → Guardar registro de diagnóstico…</b> guarda un archivo de texto (<i>registro-open-source-pariz.txt</i>) con lo que hizo el programa: versión, conexiones con el nodo, cada conexión del puente MQTT y los últimos problemas. Es lo que conviene mandar a quien te dé soporte. No incluye tus mensajes ni contraseñas."),
+)
+
+ch("Firmware 2.8: firmas, menciones y avisos",
+ ("p", "El firmware 2.8 trae novedades que el programa ya muestra. Todas necesitan que el nodo tenga <b>2.8.1 o posterior</b> (la versión 2.8.0 fue retirada); con un nodo 2.7 todo funciona igual que antes, solo que sin estas marcas."),
+ ("h3", "Mensajes firmados y entrega verificada"),
+ ("ul", ["Los nodos 2.8 <b>firman</b> lo que envían con su clave. Si la firma se comprueba, el mensaje muestra <b>firmado ✓</b> en verde: lo mandó ese nodo y nadie lo cambió en el camino.",
+         "Un mensaje sin esa marca no es necesariamente falso: puede venir de un nodo con firmware anterior, o tu nodo todavía no tiene la clave pública del que lo mandó.",
+         "En los <b>mensajes directos</b>, si el destinatario responde con la prueba criptográfica de 2.8, el estado pasa a <b>entrega verificada ✓✓</b>: es la única marca que asegura que le llegó justo a esa persona. Si dice <i>entregado ✓</i>, se recibió el acuse, pero sin esa prueba.",
+         "En el menú <b>⋯</b> de cada mensaje, <b>Detalles del mensaje</b> muestra cómo llegó (radio o Internet, señal, saltos y quién lo retransmitió), el cifrado, la firma y el acuse.",
+         "La exigencia de firma se configura en <b>Configuración de radio → Seguridad → Política de firma de paquetes</b>: <i>compatible</i> (acepta también los que no vienen firmados, es la de fábrica), <i>equilibrada</i> o <i>estricta</i>."]),
+ ("h3", "Menciones (@)"),
+ ("ul", ["En el cuadro de texto, escribí <b>@</b> y unas letras del nombre o de la sigla: aparecen hasta 5 nodos para elegir (con las flechas y Enter, o con el mouse).",
+         "En pantalla se ve <b>@Nombre</b>; al enviar viaja como el identificador del nodo (por ejemplo @!a1b2c3d4), igual que en las aplicaciones oficiales, para que siga valiendo aunque el nodo cambie de nombre.",
+         "Cuando alguien te menciona, tu nombre aparece resaltado, el mensaje lleva una raya del color de acento y la conversación muestra <b>@</b> junto a los no leídos. Te avisa aunque ese canal esté silenciado.",
+         "Desde el menú <b>⋯</b> de un mensaje de canal, <b>@ Mencionar a…</b> agrega al autor en tu respuesta."]),
+ ("h3", "Nodos escuchados con otra configuración de radio"),
+ ("p", "Desde 2.8.1 el nodo anota con qué configuración de radio escuchó a cada uno. Si fue con otra (otro preset, región, frecuencia o nombre del canal principal), en la lista de nodos aparece la etiqueta <b>otra radio</b>, y lo mismo en la ficha y en el mapa: con la configuración actual probablemente no lo alcanzás. El filtro <b>Alcance → Mi configuración</b> los oculta. Apenas llega por radio un paquete de ese nodo, la etiqueta se va sola."),
+ ("h3", "Geocercas"),
+ ("p", "Un punto de referencia puede traer una <b>geocerca</b> (un círculo de cierto radio o un rectángulo). El mapa la dibuja punteada alrededor del punto y, al tocarlo, dice su tamaño y si el nodo que la creó avisa al entrar o al salir."),
+ ("h3", "Avisos arriba de la pantalla"),
+ ("ul", ["<b>Región sin elegir:</b> el nodo no transmite hasta que se elige; el botón lleva directo a LoRa.",
+         "<b>Transmisión desactivada:</b> el nodo solo escucha (modo de solo recepción de 2.8).",
+         "<b>Firmware 2.8.0:</b> esa versión se retiró por un error en las firmas; hay que pasar a 2.8.1 o posterior.",
+         "<b>Historial de otro número de nodo:</b> con 2.8 el número del nodo sale de su clave, así que después de actualizar el mismo equipo aparece con otro número y el historial parece vacío. Si en esta computadora hay mensajes guardados con el número anterior, el programa ofrece <b>Traer historial</b> (o <i>No, gracias</i>, si es otro equipo)."]),
+ ("note", "Otros cambios de 2.8 que conviene saber: el <b>nombre largo</b> admite hasta 24 bytes (cada letra con acento o ñ ocupa 2; el programa avisa si te pasás); hay presets nuevos (<i>Long Turbo</i>, <i>Medium Turbo</i>, <i>Tiny Fast</i> y <i>Tiny Slow</i>), que también aparecen en LoRa; y la posición y la telemetría vienen apagadas de fábrica. Al cambiar de número, revisá también los favoritos y los temas MQTT que usen el número viejo."),
 )
 
 ch("Solución de problemas",

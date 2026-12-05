@@ -15,7 +15,7 @@ import * as NPort from "./pb/portnums_pb.js";
 import FIELD_META from "./meta.json";
 import qrcode from "qrcode-generator";
 import jsQR from "jsqr";
-const PORTAL_VER = "1.13", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
+const PORTAL_VER = "1.14", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
 const IS_APP = typeof window !== "undefined" && !!window.AndroidBridge; /* app de Android: Bluetooth, USB, archivos e impresión los da el teléfono */
 const IS_DESK = typeof window !== "undefined" && !!window.__escritorio; /* aplicación de Windows: red, puente MQTT, avisos e impresión los da el programa */
 const ESC = () => (IS_DESK ? window.__escritorio : null);
@@ -139,7 +139,7 @@ const S = {
   view: "messages", sub: "radio.lora", conv: "ch0",
   status: ST.DeviceDisconnected, demo: false, device: null, transport: null,
   me: 0, nodes: new Map(), channels: Array(8).fill(null), cfg: {}, mod: {}, meta: null,
-  msgs: [], logs: [], unread: {}, search: "", msgq: "", msgFoco: null, convQ: "", convF: "all", convLista: true, logPause: false,
+  msgs: [], logs: [], unread: {}, unreadMen: {}, search: "", msgq: "", msgFoco: null, convQ: "", convF: "all", convLista: true, logPause: false,
   form: null, expectReboot: false, reconnecting: false,
   map: { cx: 0, cy: 0, mpp: 100, sel: null, fitted: false },
   pktInfo: new Map(), tele: new Map(), tracks: new Map(), neigh: new Map(), waypoints: new Map(), myInfo: null, metaObj: null,
@@ -343,8 +343,40 @@ function loadCache() {
     await loadTele();
     if (S.me !== me) return;
     cacheLeido = true; scheduleRefresh("all"); persistSoon();
+    buscarHistorialViejo(me);
   });
 }
+/* Con el firmware 2.8 el número de nodo pasa a salir de su clave pública: después de actualizar,
+   el mismo equipo aparece con otro número y el historial guardado (que se guarda por número)
+   parece vacío. Si este nodo no tiene historial y en este equipo hay historial de otro número,
+   se ofrece traerlo. */
+S.histOtro = null;
+async function buscarHistorialViejo(me) {
+  S.histOtro = null;
+  if (!ALM.ok || S.demo || S.msgs.some((m) => m.mine)) return;
+  try { if (localStorage.getItem("meshportal:hist28:" + me)) return; } catch (e) {}
+  const nums = [];
+  for (const k of await almClaves("meshportal:")) { const m = /^meshportal:(\d+):msgs$/.exec(String(k)); if (m && +m[1] !== me) nums.push(+m[1]); }
+  if (S.me !== me || !nums.length) return;
+  const cand = [];
+  for (const num of nums) { const l = await almLeerLista("meshportal:" + num + ":msgs"); if (l && l.length) cand.push({ num, n: l.length, ult: l[l.length - 1].t || 0 }); }
+  cand.sort((a, b) => b.ult - a.ult);
+  if (S.me === me && cand.length) { S.histOtro = cand[0]; scheduleRefresh("all"); }
+}
+async function traerHistorialViejo() {
+  const o = S.histOtro, me = S.me; if (!o) return;
+  const viejo = o.num, cambia = (x) => (x === viejo ? me : x);
+  const msgs = ((await almLeerLista("meshportal:" + viejo + ":msgs")) || []).map((m) => ({ ...m, from: cambia(m.from), to: cambia(m.to) }));
+  const nodos = (await almLeerLista("meshportal:" + viejo + ":nodes")) || [];
+  if (S.me !== me) return;
+  for (const n of nodos) if (n.num !== viejo && !S.nodes.has(n.num)) S.nodes.set(n.num, n);
+  const ya = new Set(S.msgs.map((m) => m.id));
+  S.msgs = msgs.filter((m) => !ya.has(m.id)).concat(S.msgs);
+  S.histOtro = null; try { localStorage.setItem("meshportal:hist28:" + me, "traido:" + viejo); } catch (e) {}
+  datosRev++; lastSaveRev = -1; persistSoon(); scheduleRefresh("all");
+  toast(msgs.length + " mensajes traídos del número anterior " + nodeId(viejo), "ok");
+}
+function descartarHistorialViejo() { try { localStorage.setItem("meshportal:hist28:" + S.me, "no"); } catch (e) {} S.histOtro = null; scheduleRefresh("all"); }
 
 /* ───────────────────────── conexión ───────────────────────── */
 let chT = 0;
@@ -418,7 +450,7 @@ function bindEvents(dev) {
   ev.onWaypointPacket.subscribe((p) => {
     const w = p.data; if (!(w.latitudeI || w.longitudeI)) return;
     let icon = ""; try { icon = w.icon ? String.fromCodePoint(w.icon) : ""; } catch (e) {}
-    S.waypoints.set(w.id, { id: w.id, name: w.name || "Waypoint", desc: w.description, lat: w.latitudeI / 1e7, lon: w.longitudeI / 1e7, expire: w.expire, icon });
+    S.waypoints.set(w.id, { id: w.id, name: w.name || "Waypoint", desc: w.description, lat: w.latitudeI / 1e7, lon: w.longitudeI / 1e7, expire: w.expire, icon, geo: S.wpGeo.get(w.id) });
     scheduleRefresh("tele");
   });
   ev.onMeshPacket.subscribe((pkt) => {
@@ -926,13 +958,15 @@ function addMessage(m) {
     if (ji) { const j = ji[0]; j.matched = true; msg.job = j; msg.st = "pending"; if (j.tries > 1 && j.up !== undefined && j.up !== "queued" && j.up !== "pending") msg.up = j.up; }
   }
   if (mine && S.okIds.has(m.id)) msg.st = "ok";
+  { const mk = MARCA28.get(m.id); if (mk) Object.assign(msg, mk); }
+  if (!mine && S.me && textoMenciona(msg.text, S.me)) msg.mencion = true;
   if (mine && !S.demo && msg.up === undefined) { const u = mqDecideUplink(msg); if (u) msg.up = u; }
   if (msg.job) msg.job.up = msg.up;
   S.msgs.push(msg);
   if (!mine && isAlertText(msg.text)) { S.alerts.set(msg.from, { t, text: String(msg.text).slice(0, 200), ack: false, conv: convOf(msg) }); logEvent("panic", msg.from, String(msg.text).slice(0, 200), t); playEvent("panic", true); notifyMsg(msg, true); scheduleRefresh("all"); }
   else if (!mine) { notifyIncoming(msg); notifyMsg(msg, false); }
   const key = convOf(msg);
-  if (!mine && !viendoConv(key)) S.unread[key] = (S.unread[key] || 0) + 1;
+  if (!mine && !viendoConv(key)) { if (!S.unread[key]) S.unreadMen[key] = false; S.unread[key] = (S.unread[key] || 0) + 1; if (msg.mencion) S.unreadMen[key] = true; }
   scheduleRefresh("msgs"); persistSoon();
 }
 function setMsgState(id, st, why) {
@@ -1488,11 +1522,23 @@ function renderMain() {
   const m = $("#main"); m.replaceChildren(); S.form = isCfgView() ? null : S.form;
   if (!connected() && !(S.view === "settings" && (S.sub === "portal.net" || S.sub === "portal.snd" || S.sub === "portal.ops" || S.sub === "portal.perf" || S.sub === "portal.copia" || S.sub === "portal.gps")) && S.view !== "emerg" && S.view !== "guardia" && S.view !== "topo") return m.append(connectScreen());
   if (S.status === ST.DeviceConfiguring || S.status === ST.DeviceConnecting) m.append(el("div", { class: "banner" }, "Descargando la configuración del nodo… puede tardar unos segundos con muchos nodos."));
+  if (connected() && S.status === ST.DeviceConfigured) for (const b of avisosNodo()) m.append(b);
   ({ messages: viewMessages, nodes: viewNodes, tele: viewTele, map: viewMap, settings: viewSettings, radio: viewSettings, device: viewSettings, module: viewSettings, console: viewConsole, emerg: viewEmerg, guardia: viewGuardia, topo: viewTopo }[S.view] || viewMessages)(m);
   a11ySweep(m); pestanasDeslizables(m);
 }
 /* Pestañas que no entran a lo ancho (celular): se deslizan en un solo renglón, la elegida queda a la
    vista y un degradado al borde avisa que hay más. Así no ocupan media pantalla. */
+/* Avisos sobre el nodo conectado que conviene ver en cualquier pantalla (como hace el cliente
+   oficial nuevo): región sin elegir, transmisión apagada y versiones de firmware retiradas. */
+function avisosNodo() {
+  const out = [], lora = S.cfg.lora, fw = (S.meta && S.meta.firmwareVersion) || "";
+  const ir = (sub, txt) => el("button", { class: "mini", onclick: () => setView("radio", "radio." + sub) }, txt);
+  if (lora && lora.region === 0) out.push(el("div", { class: "banner aviso" }, el("span", {}, "⚠ Tu nodo no tiene la región elegida: mientras tanto no transmite. Elegí la región que corresponde a tu país."), ir("lora", "Elegir región")));
+  if (lora && lora.region !== 0 && lora.txEnabled === false) out.push(el("div", { class: "banner aviso" }, el("span", {}, "⚠ Transmisión desactivada: tu nodo solo escucha. Los mensajes que escribas no salen por radio."), ir("lora", "Revisar LoRa")));
+  if (S.histOtro) out.push(el("div", { class: "banner aviso" }, el("span", {}, "Este nodo (" + nodeId(S.me) + ") todavía no tiene historial, pero en este equipo hay " + S.histOtro.n + " mensajes guardados con el número " + nodeId(S.histOtro.num) + ". Si actualizaste el firmware a 2.8, el número del nodo cambia: ¿traer ese historial?"), el("span", {}, el("button", { class: "mini acc", onclick: traerHistorialViejo }, "Traer historial"), " ", el("button", { class: "mini", onclick: descartarHistorialViejo }, "No, gracias"))));
+  if (/^2\.8\.0(\.|$)/.test(fw)) out.push(el("div", { class: "banner aviso" }, el("span", {}, "⚠ El firmware 2.8.0 fue retirado por un error en la firma de paquetes: sus firmas no son compatibles con las de 2.8.1. Actualizá el nodo a 2.8.1 o posterior.")));
+  return out;
+}
 function pestanasDeslizables(root) {
   requestAnimationFrame(() => {
     for (const t of root.querySelectorAll(".tabs")) {
@@ -1545,7 +1591,7 @@ function connectScreen() {
    abierta. En el celular se ve una sola columna y la flecha vuelve a la lista. */
 function viewMessages(m) {
   const dmN = S.conv.startsWith("dm") ? S.nodes.get(+S.conv.slice(2)) || { num: +S.conv.slice(2) } : null;
-  const sub = dmN ? "Mensaje directo" + (dmN.lastHeard ? " · escuchado " + ago(dmN.lastHeard) : "") + (dmN.hops != null ? " · " + (dmN.hops ? dmN.hops + (dmN.hops === 1 ? " salto" : " saltos") : "directo") : "") + (dmN.viaMqtt ? " · vía MQTT" : "")
+  const sub = dmN ? "Mensaje directo" + (dmN.lastHeard ? " · escuchado " + ago(dmN.lastHeard) : "") + (dmN.hops != null ? " · " + (dmN.hops ? dmN.hops + (dmN.hops === 1 ? " salto" : " saltos") : "directo") : "") + (dmN.viaMqtt ? " · vía MQTT" : "") + (dmN.otraRadio ? " · escuchado con otra configuración de radio" : "")
     : "Canal compartido con todos los nodos que usen esta clave";
   const wrap = el("div", { class: "msgview" },
     el("header", { class: "ph" }, el("div", { class: "phl" },
@@ -1562,8 +1608,8 @@ function viewMessages(m) {
     el("div", { id: "msglist", class: "msglist" }),
     el("div", { id: "route", class: "route" }),
     el("div", { id: "replybar", class: "replybar", style: "display:none" }),
-    el("form", { class: "composer", onsubmit: (e) => { e.preventDefault(); const i = $("#msgin"); const t = i.value; i.value = ""; $("#cnt").textContent = "0/200"; sendMsg(t); } },
-      el("input", { id: "msgin", class: "inp", maxlength: 200, autocomplete: "off", placeholder: "Escribí tu mensaje…", oninput: (e) => ($("#cnt").textContent = new TextEncoder().encode(e.target.value).length + "/200") }),
+    el("form", { class: "composer", onsubmit: (e) => { e.preventDefault(); const i = $("#msgin"); const t = mencionesAlAire(i.value); if (new TextEncoder().encode(t).length > 200) { toast("El mensaje supera los 200 bytes que entran en un paquete", "err"); return; } i.value = ""; contarComposer(); cerrarSugMenc(); sendMsg(t); } },
+      el("input", { id: "msgin", class: "inp", maxlength: 200, autocomplete: "off", placeholder: "Escribí tu mensaje… (@ para mencionar)", "aria-label": "Mensaje", oninput: () => { contarComposer(); sugerirMenc(); }, onkeydown: teclaMenc, onblur: () => setTimeout(cerrarSugMenc, 150) }),
       el("span", { id: "cnt", class: "cnt" }, "0/200"),
       el("button", { class: "btn send", type: "submit", disabled: !ready() }, "Enviar")));
   m.append(el("div", { class: "msgwrap" + (S.convLista ? " lista" : "") }, convPane(), wrap));
@@ -1605,12 +1651,12 @@ function convPane() {
 function convItem(k, m, n) {
   const u = S.unread[k] || 0, on = S.conv === k, ch = k.startsWith("ch");
   const titulo = ch ? chName(+k.slice(2)) : nodeName(n);
-  const pre = m ? (m.mine ? "Vos: " : ch ? nameOf(m.from) + ": " : "") + (m.text || "") : "Todavía no hay mensajes";
+  const pre = m ? (m.mine ? "Vos: " : ch ? nameOf(m.from) + ": " : "") + textoPlano(m.text) : "Todavía no hay mensajes";
   return el("button", { class: "cvit" + (on ? " on" : "") + (u ? " nl" : "") + (m && !m.mine && isAlertText(m.text) ? " alerta" : ""), "aria-current": on ? "true" : null, onclick: () => abrirConv(k) },
     ch ? el("span", { class: "cvhash" }, "#") : avatar(n, 40),
     el("span", { class: "cvt" },
       el("span", { class: "cvl1" }, el("b", {}, (!ch && isFav(n) ? "★ " : "") + titulo), m ? el("small", {}, cuando(m.t)) : null),
-      el("span", { class: "cvl2" }, el("span", { class: m ? "" : "muted" }, pre), u ? el("em", { class: "bd", "aria-label": u + " sin leer" }, u > 99 ? "99+" : String(u)) : null)));
+      el("span", { class: "cvl2" }, el("span", { class: m ? "" : "muted" }, pre), u ? el("em", { class: "bd" + (S.unreadMen[k] ? " men" : ""), "aria-label": u + " sin leer" + (S.unreadMen[k] ? ", te mencionan" : "") }, (S.unreadMen[k] ? "@ " : "") + (u > 99 ? "99+" : String(u))) : null)));
 }
 const CONV_TOPE = 200;
 /* Las novedades de nodos (nombres, "escuchados hace poco") llegan de a cientos por segundo en una
@@ -1710,9 +1756,9 @@ document.addEventListener("keydown", (e) => {
 function msgEl(x) {
   const n = S.nodes.get(x.from) || { num: x.from };
   const left = x.st === "retry" ? Math.max(0, Math.ceil(((x.retryAt || 0) - Date.now()) / 1000)) : 0;
-  const stTxt = x.mine ? (x.st === "pending" ? "enviando…" : x.st === "ok" ? (x.dm ? "entregado ✓" : "enviado ✓") : x.st === "retry" ? "no se pudo enviar" + (x.why ? " (" + x.why + ")" : "") + " · reintento " + ((x.job && x.job.tries || 0) + 1) + " de " + MAX_TRIES + " en " + left + " s" : "NO ENTREGADO" + (x.why ? ": " + x.why : "")) : "";
+  const stTxt = x.mine ? (x.st === "pending" ? "enviando…" : x.st === "ok" ? (x.dm ? (x.verif ? "entrega verificada ✓✓" : "entregado ✓") : "enviado ✓") : x.st === "retry" ? "no se pudo enviar" + (x.why ? " (" + x.why + ")" : "") + " · reintento " + ((x.job && x.job.tries || 0) + 1) + " de " + MAX_TRIES + " en " + left + " s" : "NO ENTREGADO" + (x.why ? ": " + x.why : "")) : "";
   const more = el("button", { class: "mmore", title: "Responder, reaccionar, copiar…", "aria-label": "Opciones del mensaje", onclick: (e) => { e.stopPropagation(); msgMenu(x, e.currentTarget); } }, "⋯");
-  return el("div", { class: "msg" + (x.mine ? " mine" : "") + (isAlertText(x.text) ? " alertmsg" : "") + (S.msgFoco != null && x.id === S.msgFoco ? " hallado" : "") }, x.mine ? null : el("span", { class: "avbtn", title: "Ver detalle del nodo", onclick: () => openNodeSheet(x.from) }, avatar(n, 32)), el("div", { class: "bub" }, more, x.mine ? null : el("b", { class: "who", onclick: () => openNodeSheet(x.from) }, nodeName(n)), x.replyTo ? quoteEl(x) : null, el("div", { class: "tx" }, x.text), reactsEl(x), el("small", {}, hhmm(x.t) + (stTxt ? " · " + stTxt : "") + (x.mine ? upLabel(x) : x.mqtt ? " · vía MQTT" : "")), x.mine && x.st === "fail" ? el("div", { class: "rsnd" }, el("span", {}, "No fue entregado."), el("button", { class: "mini", onclick: () => resendNow(x, true) }, "Reenviar mensaje")) : null, x.mine && x.st === "retry" ? el("div", { class: "rsnd" }, el("button", { class: "mini", onclick: () => resendNow(x, false) }, "Reintentar ahora")) : null));
+  return el("div", { class: "msg" + (x.mine ? " mine" : "") + (isAlertText(x.text) ? " alertmsg" : "") + (x.mencion ? " conmencion" : "") + (S.msgFoco != null && x.id === S.msgFoco ? " hallado" : "") }, x.mine ? null : el("span", { class: "avbtn", title: "Ver detalle del nodo", onclick: () => openNodeSheet(x.from) }, avatar(n, 32)), el("div", { class: "bub" }, more, x.mine ? null : el("b", { class: "who", onclick: () => openNodeSheet(x.from) }, nodeName(n)), x.replyTo ? quoteEl(x) : null, el("div", { class: "tx" }, textoConMenciones(x.text)), reactsEl(x), el("small", {}, hhmm(x.t) + (stTxt ? " · " + stTxt : "") + (x.mine ? upLabel(x) : x.mqtt ? " · vía MQTT" : ""), x.firmado ? el("span", { class: "firma", title: "Firmado por el nodo que lo envió: la firma se comprobó con su clave pública (firmware 2.8)" }, " · firmado ✓") : null), x.mine && x.st === "fail" ? el("div", { class: "rsnd" }, el("span", {}, "No fue entregado."), el("button", { class: "mini", onclick: () => resendNow(x, true) }, "Reenviar mensaje")) : null, x.mine && x.st === "retry" ? el("div", { class: "rsnd" }, el("button", { class: "mini", onclick: () => resendNow(x, false) }, "Reintentar ahora")) : null));
 }
 /* ───────────────────────── buscar en los mensajes ─────────────────────────
    Se guardan hasta 4000 mensajes: sin buscador no hay forma de volver a encontrar algo que
@@ -1905,6 +1951,7 @@ function nfMatch(n) {
   if (nf.fav && !isFav(n)) return false;
   if (nf.scope === "direct" && !(n.hops === 0 && !n.viaMqtt)) return false;
   if (nf.scope === "mqtt" && !n.viaMqtt) return false;
+  if (nf.scope === "radio" && n.otraRadio) return false;
   if (nf.state === "off" && !isOffline(n)) return false;
   if (nf.state === "on" && isOffline(n)) return false;
   if (nf.roles.length && !nf.roles.includes(roleGroup(n))) return false;
@@ -1923,7 +1970,7 @@ function drawNodeFilters() {
   const na = nfActive();
   const tg = $("#nftoggle"); if (tg) { tg.textContent = na ? "Filtros (" + na + ")" : "Filtros"; tg.classList.toggle("acc", !!na); }
   box.replaceChildren(
-    seg("Alcance", "scope", [["all", "Todos"], ["direct", "Solo directos", "Escuchados por radio sin saltos intermedios"], ["mqtt", "Solo por MQTT", "Nodos que llegan por un servidor MQTT"]]),
+    seg("Alcance", "scope", [["all", "Todos"], ["direct", "Solo directos", "Escuchados por radio sin saltos intermedios"], ["mqtt", "Solo por MQTT", "Nodos que llegan por un servidor MQTT"], ["radio", "Mi configuración", "Oculta los nodos que tu nodo escuchó con otra configuración de radio (dato del firmware 2.8.1 o posterior)"]]),
     el("div", { class: "nfg" }, el("small", { class: "nft" }, "Estado"), el("div", { class: "nfseg" }, ...[["all", "Todos"], ["on", "Conectados"], ["off", "Desconectados"]].map(([v, l]) => el("button", { class: nf.state === v ? "on" : "", onclick: () => set({ state: v }) }, l))), nf.state !== "all" ? el("span", { class: "nfafter" }, el("small", {}, nf.state === "off" ? "sin señal hace más de" : "con señal en los últimos"), mins) : null),
     el("div", { class: "nfg" }, el("small", { class: "nft" }, "Favoritos"), el("div", { class: "nfseg" }, el("button", { class: nf.fav ? "" : "on", onclick: () => set({ fav: false }) }, "Todos"), el("button", { class: nf.fav ? "on" : "", onclick: () => set({ fav: true }) }, "★ Solo favoritos"))),
     el("div", { class: "nfg wide" }, el("small", { class: "nft" }, "Función del nodo"), el("div", { class: "nfchips" }, ...NF_ROLES.map(([k, l, tip]) => el("button", { class: "nfchip" + (nf.roles.includes(k) ? " on" : ""), title: tip, onclick: () => set({ roles: tog(k) }) }, l)))),
@@ -1952,7 +1999,7 @@ function renderNodesTable() {
   const th = (k, label) => el("th", { class: "sortable", onclick: () => { nodesSort = { k, dir: nodesSort.k === k ? -nodesSort.dir : 1 }; renderNodesTable(); } }, label + (nodesSort.k === k ? (nodesSort.dir > 0 ? " ▲" : " ▼") : ""));
   const head = el("thead", {}, el("tr", {}, th("name", "Nodo"), el("th", {}, "Modelo"), th("lastHeard", "Última vez"), th("snr", "SNR"), th("hops", "Conexión"), th("battery", "Batería"), th("dist", "Distancia"), el("th", {}, "")));
   const mkRow = ({ n, dist }) => el("tr", { class: (n.num === S.me ? "me" : "") + " vrow" },
-      el("td", {}, el("div", { class: "cellnode" }, n.num === S.me ? el("span", { class: "favbtn ph" }, "") : favBtn(n), stDot(n), avatar(n, 30), el("div", { class: "nlink", title: "Ver detalle", onclick: () => openNodeSheet(n.num) }, el("b", {}, nodeName(n) + (n.num === S.me ? " (vos)" : "")), el("small", {}, nodeId(n.num) + " · "), el("small", { class: "rolebadge " + roleGroup(n) }, roleLabel(n)), n.num !== S.me && isOffline(n) ? el("small", { class: "offbadge" }, "desconectado") : null))),
+      el("td", {}, el("div", { class: "cellnode" }, n.num === S.me ? el("span", { class: "favbtn ph" }, "") : favBtn(n), stDot(n), avatar(n, 30), el("div", { class: "nlink", title: "Ver detalle", onclick: () => openNodeSheet(n.num) }, el("b", {}, nodeName(n) + (n.num === S.me ? " (vos)" : "")), el("small", {}, nodeId(n.num) + " · "), n.otraRadio ? el("small", { class: "otraradio", title: OTRA_RADIO_TIP }, "otra radio") : null, el("small", { class: "rolebadge " + roleGroup(n) }, roleLabel(n)), n.num !== S.me && isOffline(n) ? el("small", { class: "offbadge" }, "desconectado") : null))),
       el("td", {}, n.user ? enumName(Mesh.HardwareModel, n.user.hwModel) : "—"),
       el("td", {}, ago(n.lastHeard)),
       el("td", { class: n.snr == null ? "" : n.snr >= 3 ? "snr-g" : n.snr >= -7 ? "snr-w" : "snr-b" }, n.snr != null ? n.snr.toFixed(1) + " dB" : "—"),
@@ -2909,6 +2956,12 @@ function drawMap() {
   if (L.waypoints) for (const w of S.waypoints.values()) {
     if (w.expire && w.expire < now) continue;
     const s = P(w.lat, w.lon);
+    if (w.geo) { /* geocerca (firmware 2.8): círculo y/o rectángulo, semitransparentes */
+      g.save(); g.strokeStyle = "#f59e0b"; g.fillStyle = "rgba(245,158,11,.12)"; g.lineWidth = 2; g.setLineDash([6, 4]);
+      if (w.geo.r) { const r = Math.abs(P(w.lat + w.geo.r / 111320, w.lon).sy - s.sy); if (r >= 2) { g.beginPath(); g.arc(s.sx, s.sy, r, 0, Math.PI * 2); g.fill(); g.stroke(); } }
+      if (w.geo.box) { const a1 = P(w.geo.box.n, w.geo.box.o), b1 = P(w.geo.box.s, w.geo.box.e); g.beginPath(); g.rect(a1.sx, a1.sy, b1.sx - a1.sx, b1.sy - a1.sy); g.fill(); g.stroke(); }
+      g.restore();
+    }
     g.fillStyle = "#f59e0b"; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(s.sx, s.sy - 9); g.lineTo(s.sx + 8, s.sy); g.lineTo(s.sx, s.sy + 9); g.lineTo(s.sx - 8, s.sy); g.closePath(); g.fill(); g.stroke();
     g.fillStyle = css("--ink"); g.font = "11px system-ui,sans-serif"; g.textAlign = "left"; g.fillText((w.icon ? w.icon + " " : "") + w.name, s.sx + 11, s.sy + 4);
     S.map.hit.push({ key: "w" + w.id, sx: s.sx, sy: s.sy });
@@ -3003,7 +3056,7 @@ function showInfo() {
   box.style.display = ""; box.replaceChildren();
   if (typeof sel === "string") {
     const w = S.waypoints.get(+sel.slice(1)); if (!w) { box.style.display = "none"; return; }
-    box.append(el("b", {}, (w.icon ? w.icon + " " : "") + w.name), el("small", {}, "Waypoint"), w.desc ? el("div", {}, w.desc) : null, el("div", {}, w.lat.toFixed(5) + ", " + w.lon.toFixed(5)), el("div", { class: "chips" }, el("button", { class: "mini acc", onclick: () => openExternal(gmapsDir(w.lat, w.lon)) }, "🧭 Cómo llegar (Google Maps)")));
+    box.append(el("b", {}, (w.icon ? w.icon + " " : "") + w.name), el("small", {}, "Waypoint"), w.desc ? el("div", {}, w.desc) : null, w.geo ? el("div", {}, "Geocerca: " + [w.geo.r ? "círculo de " + fmtDist(w.geo.r / 1000) : "", w.geo.box ? "rectángulo" : ""].filter(Boolean).join(" y ") + (w.geo.entra || w.geo.sale ? " · avisa al " + [w.geo.entra ? "entrar" : "", w.geo.sale ? "salir" : ""].filter(Boolean).join(" y ") + (w.geo.favs ? " (solo favoritos)" : "") : "")) : null, el("div", {}, w.lat.toFixed(5) + ", " + w.lon.toFixed(5)), el("div", { class: "chips" }, el("button", { class: "mini acc", onclick: () => openExternal(gmapsDir(w.lat, w.lon)) }, "🧭 Cómo llegar (Google Maps)")));
     return;
   }
   const n = S.nodes.get(sel); if (!n || !n.pos) { box.style.display = "none"; return; }
@@ -3016,6 +3069,7 @@ function showInfo() {
     el("div", {}, "Posición: " + n.pos.lat.toFixed(5) + ", " + n.pos.lon.toFixed(5)),
     el("div", { class: "infokv" }, el("span", {}, "⛰ Altura s. n. m.: "), el("b", {}, n.pos.alt != null && (n.pos.alt || n.pos.alt === 0) && n.pos.alt !== 0 ? Math.round(n.pos.alt) + " m" : "sin dato")),
     el("div", { class: "infokv" }, el("span", {}, "↗ Saltos: "), el("b", {}, hopsTxt)),
+    n.otraRadio ? el("div", { class: "infokv otraradio", title: OTRA_RADIO_TIP }, "⚠ Escuchado con otra configuración de radio") : null,
     dist ? el("div", {}, "Distancia: " + dist) : null,
     el("div", {}, "Visto " + ago(n.lastHeard) + (n.snr != null ? " · SNR " + n.snr.toFixed(1) + " dB" : "") + (n.rssi != null ? " · RSSI " + n.rssi : "")),
     dm && dm.batteryLevel !== undefined ? el("div", {}, "Batería: " + fmtTele("batteryLevel", dm.batteryLevel) + (dm.voltage ? " · " + dm.voltage.toFixed(2) + " V" : "")) : null,
@@ -3197,6 +3251,8 @@ function buildReport(o) {
       if (m.dist != null) chips.push(["Distancia", fmtDist(m.dist)]);
       if (m.sPos) chips.push(["Posición emisor", m.sPos.lat.toFixed(5) + ", " + m.sPos.lon.toFixed(5)]);
       chips.push(["Cifrado", m.pki ? "PKI (mensaje directo)" : m.dm ? (m.mine ? "lo decide el nodo (PKI si ambos tienen clave)" : "clave de canal") : pskKind(S.channels[m.ch])]);
+      if (!m.mine) chips.push(["Firma", m.firmado ? "verificada con la clave pública del remitente" : "sin firma verificada (firmware anterior a 2.8 o sin la clave del remitente)"]);
+      if (m.mine && m.dm) chips.push(["Acuse", m.verif ? "verificado: la prueba criptográfica confirma que lo recibió el destinatario" : m.st === "ok" ? "recibido, sin prueba criptográfica (el destino o algún tramo no tiene 2.8)" : "todavía sin acuse"]);
       if (m.mine) chips.push(["Vía de envío", "LoRa" + ({ ok: " + MQTT (broker)", queued: " · MQTT pendiente (en cola)", pending: " · MQTT enviando", fail: " · MQTT falló" + (m.upWhy ? " (" + m.upWhy + ")" : ""), node: " + MQTT (por el proxy del nodo)", na: " · MQTT no aplica a directos" }[m.up] || "")]);
       else chips.push(["Vía de recepción", m.gw ? "MQTT (gateway " + m.gw + ")" : m.mqtt ? "LoRa, retransmitido por un gateway MQTT" : "LoRa"]);
       if (m.prio) chips.push(["Prioridad", PRIO[m.prio] || m.prio]);
@@ -3758,7 +3814,7 @@ const CFG_DESC = { lora: C.Config_LoRaConfigSchema, security: C.Config_SecurityC
 const MOD_DESC = { mqtt: M.ModuleConfig_MQTTConfigSchema, serial: M.ModuleConfig_SerialConfigSchema, externalNotification: M.ModuleConfig_ExternalNotificationConfigSchema, storeForward: M.ModuleConfig_StoreForwardConfigSchema, rangeTest: M.ModuleConfig_RangeTestConfigSchema, telemetry: M.ModuleConfig_TelemetryConfigSchema, cannedMessage: M.ModuleConfig_CannedMessageConfigSchema, audio: M.ModuleConfig_AudioConfigSchema, remoteHardware: M.ModuleConfig_RemoteHardwareConfigSchema, neighborInfo: M.ModuleConfig_NeighborInfoConfigSchema, ambientLighting: M.ModuleConfig_AmbientLightingConfigSchema, detectionSensor: M.ModuleConfig_DetectionSensorConfigSchema, paxcounter: M.ModuleConfig_PaxcounterConfigSchema, trafficManagement: M.ModuleConfig_TrafficManagementConfigSchema, statusmessage: M.ModuleConfig_StatusMessageConfigSchema, tak: M.ModuleConfig_TAKConfigSchema, meshBeacon: M.ModuleConfig_MeshBeaconConfigSchema };
 const MOD_NEW = new Set(["trafficManagement", "statusmessage", "tak", "meshBeacon"]);
 const MOD_SUB = { trafficManagement: "Filtra posiciones repetidas y limita el tráfico excesivo para bajar la ocupación del canal. 0 desactiva cada función.", statusmessage: "Texto corto de estado que tu nodo anuncia a la malla.", tak: "Color de equipo y rol para integración con ATAK/TAK (roles TAK y TAK Tracker).", meshBeacon: "Balizas que ofrecen a otros equipos unirse a tu malla (región, preset y canal).", mqtt: "Conexión con un servidor MQTT. El portal también publica por MQTT cuando hay Internet.", telemetry: "Qué métricas envía tu nodo y cada cuánto.", storeForward: "Guarda mensajes en un servidor para reenviarlos a nodos que vuelven a conectarse." };
-const SUBTXT = { lora: ["Ajustes de la red", "Opciones de la malla LoRa. Cambiar la región o el preset reinicia el nodo."], security: ["Seguridad", "Claves del nodo y acceso de administración."], device: ["Dispositivo", "Rol del nodo y comportamiento de retransmisión."], position: ["Posición", "GPS y difusión de la ubicación."], power: ["Energía", "Ahorro de energía y suspensión."], network: ["Red / WiFi", "Solo para módulos con WiFi o Ethernet."], display: ["Pantalla", "Opciones de la pantalla del módulo."], bluetooth: ["Bluetooth", "Emparejamiento con la app del celular."] };
+const SUBTXT = { lora: ["Ajustes de la red", "Opciones de la malla LoRa. Con firmware anterior a 2.8, cambiar la región o el preset reinicia el nodo; desde 2.8 se aplica sin reiniciar."], security: ["Seguridad", "Claves del nodo y acceso de administración."], device: ["Dispositivo", "Rol del nodo y comportamiento de retransmisión."], position: ["Posición", "GPS y difusión de la ubicación."], power: ["Energía", "Ahorro de energía y suspensión."], network: ["Red / WiFi", "Solo para módulos con WiFi o Ethernet."], display: ["Pantalla", "Opciones de la pantalla del módulo."], bluetooth: ["Bluetooth", "Emparejamiento con la app del celular."] };
 
 // Etiquetas en español: [título, descripción]
 const L = {
@@ -3812,7 +3868,12 @@ function viewSettings(m) {
     async onSave(nv) {
       if (kind === "cfg") await applySettings(async () => sendAdmin("setConfig", create(C.ConfigSchema, { payloadVariant: { case: key, value: nv } })), true);
       else if (kind === "mod") await applySettings(async () => sendAdmin("setModuleConfig", create(M.ModuleConfigSchema, { payloadVariant: { case: key, value: nv } })), true);
-      else await applySettings(async (d) => d.setOwner(nv), false);
+      else {
+        /* desde el firmware 2.8 el nombre largo admite hasta 24 bytes (los acentos ocupan 2) */
+        const fwv = fwNum(S.meta && S.meta.firmwareVersion), largo = new TextEncoder().encode(nv.longName || "").length;
+        if (fwv && fwv >= fwNum("2.8.0") && largo > 24) { toast("El nombre largo ocupa " + largo + " bytes y el firmware 2.8 acepta hasta 24 (cada letra con acento o ñ ocupa 2). Acortalo.", "err"); throw new Error("nombre largo"); }
+        await applySettings(async (d) => d.setOwner(nv), false);
+      }
       if (kind === "cfg") S.cfg[key] = nv; else if (kind === "mod") S.mod[key] = nv;
     },
   });
@@ -4454,14 +4515,16 @@ function startDemo() {
   S.msgs = [
     { id: 0x1a2b3c01, t: T(60 * 26), from: NQ0, to: 0xffffffff, ch: 0, dm: false, text: "Buen día a todos, probando el enlace desde la base.", mine: false, snr: 3.25, rssi: -97, hops: 1, hopStart: 3, hopLimit: 2, relay: 0x4d, bytes: 52, fn: "Base del valle", sn: "BAS1", dist: 16.3, sPos: { lat: -40.137, lon: -71.163 }, prio: 64 },
     { id: 0x1a2b3c02, t: T(60 * 26 - 3), from: S.me, to: 0xffffffff, ch: 0, dm: false, text: "Recibido, todo bien por acá.", mine: true, st: "ok", bytes: 38 },
-    { id: 0x1a2b3c03, t: T(60 * 5), from: MV0, to: 0xffffffff, ch: 0, dm: false, text: "Móvil 4x4 en camino, ETA 40 min 🚙", mine: false, snr: 6.5, rssi: -84, hops: 0, hopStart: 3, hopLimit: 3, bytes: 50, fn: "Móvil 4×4", sn: "MV04", dist: 3.7, sPos: { lat: -40.18, lon: -71.37 }, prio: 64 },
+    { id: 0x1a2b3c03, t: T(60 * 5), from: MV0, to: 0xffffffff, ch: 0, dm: false, text: "Móvil 4x4 en camino, ETA 40 min 🚙", mine: false, firmado: true, snr: 6.5, rssi: -84, hops: 0, hopStart: 3, hopLimit: 3, bytes: 50, fn: "Móvil 4×4", sn: "MV04", dist: 3.7, sPos: { lat: -40.18, lon: -71.37 }, prio: 64 },
     { id: 1, t: T(42), from: NQ0, to: 0xffffffff, ch: 0, dm: false, text: "Buenas tardes, ¿alguien escucha desde el centro?", mine: false, snr: -3.2, rssi: -112, hops: 1, hopStart: 3, hopLimit: 2, relay: 0x9f, bytes: 48, fn: "Base del valle", sn: "BAS1", dist: 16.3, sPos: { lat: -40.137, lon: -71.163 }, prio: 64 },
     { id: 2, t: T(40), from: S.me, to: 0xffffffff, ch: 0, dm: false, text: "Recibido Base, señal limpia desde acá.", mine: true, st: "ok", bytes: 47 },
     { id: 4, t: T(25), from: S.me, to: 0xffffffff, ch: 1, dm: false, text: "Prueba en el canal PRUEBAS", mine: true, st: "ok", bytes: 28 },
-    { id: 3, t: T(12), from: CH0, to: S.me, ch: 0, dm: true, text: "Repetidor cerro OK · batería 100% · panel cargando", mine: false, snr: 6.5, rssi: -79, hops: 0, hopStart: 3, hopLimit: 3, pki: true, bytes: 53, fn: "Repetidor cerro", sn: "RPT1", dist: 7.15, sPos: { lat: -40.1122, lon: -71.4133 }, prio: 70 },
-    { id: 5, t: T(9), from: S.me, to: CH0, ch: 0, dm: true, text: "Gracias, confirmado.", mine: true, st: "ok", bytes: 20 },
+    { id: 3, t: T(12), from: CH0, to: S.me, ch: 0, dm: true, text: "Repetidor cerro OK · batería 100% · panel cargando", mine: false, firmado: true, snr: 6.5, rssi: -79, hops: 0, hopStart: 3, hopLimit: 3, pki: true, bytes: 53, fn: "Repetidor cerro", sn: "RPT1", dist: 7.15, sPos: { lat: -40.1122, lon: -71.4133 }, prio: 70 },
+    { id: 5, t: T(9), from: S.me, to: CH0, ch: 0, dm: true, text: "Gracias, confirmado.", mine: true, st: "ok", verif: true, bytes: 20 },
+    { id: 7, t: T(30), from: MV0, to: 0xffffffff, ch: 0, dm: false, text: "@" + nodeId(S.me) + " ¿me pasás el parte del cerro cuando puedas?", mine: false, mencion: true, firmado: true, snr: 5.5, rssi: -88, hops: 0, hopStart: 3, hopLimit: 3, bytes: 52, fn: "Móvil 4×4", sn: "MV04" },
     { id: 6, t: T(3), from: S.me, to: NQ0, ch: 0, dm: true, text: "Base del valle, ¿me confirma recepción del mensaje?", mine: true, st: "fail", why: "NO_RESPONSE", bytes: 49 },
   ];
+  S.msgs.sort((a, b) => a.t - b.t);
   // telemetría, rastros y capas de ejemplo
   const tn = Date.now(), CH = 0xa1b2c301, NQ = 0xa1b2c302, MV = 0xa1b2c303, LAN = 0xa1b2c304;
   for (let i = 47; i >= 0; i--) {
@@ -4482,7 +4545,8 @@ function startDemo() {
   for (const [num, snr, rssi, hops, min] of [[CH, 6.5, -79, 0, 4], [MV, 2.0, -101, 0, 35], [NQ, -3.2, -112, 1, 12], [LAN, -9.0, -118, 2, 260]]) recordTele(num, "link", hops === 0 ? { snr, rssi, hops } : { snr, rssi, hops, relay: CH & 255 }, tn - min * 60000);
   S.nodes.get(NQ).relay = CH & 255; S.nodes.get(NQ).relayT = tn - 12 * 60000; S.nodes.get(LAN).relay = CH & 255; S.nodes.get(LAN).relayT = tn - 260 * 60000;
   S.traces = [{ t: tn - 50 * 60000, me: S.me, dest: NQ, route: [CH], snrT: [6.25, 4.0], back: [CH], snrB: [3.75, 6.5] }];
-  S.waypoints.set(1, { id: 1, name: "Punto de reunión", desc: "Refugio base", lat: base.lat + 0.012, lon: base.lon - 0.03, expire: 0, icon: "⛺" });
+  S.waypoints.set(1, { id: 1, name: "Punto de reunión", desc: "Refugio base", lat: base.lat + 0.012, lon: base.lon - 0.03, expire: 0, icon: "⛺", geo: { r: 600, box: null, entra: true, sale: true, favs: false } });
+  S.nodes.get(LAN).otraRadio = true; /* firmware 2.8.1: escuchado con otra configuración de radio */
   S.myInfo = { myNodeNum: S.me, rebootCount: 12, minAppVersion: 30200, pioEnv: "heltec-v3" };
   S.metaObj = { firmwareVersion: "2.8.1.demo", deviceStateVersion: 24, canShutdown: true, hasWifi: true, hasBluetooth: true, hasEthernet: false, role: "CLIENT", hwModel: "HELTEC_V3" };
   S.view = "messages"; S.sub = "radio.lora"; scheduleRefresh("all");
@@ -4610,11 +4674,15 @@ async function aesCtr(key, id, from, data) {
   const k = await crypto.subtle.importKey("raw", key, "AES-CTR", false, ["encrypt"]);
   return new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CTR", counter: nonce, length: 32 }, k, data));
 }
-const PRESET_NAME = ["LongFast", "LongSlow", "VLongSlow", "MediumSlow", "MediumFast", "ShortSlow", "ShortFast", "LongMod", "ShortTurbo"];
+/* Nombre que usa el firmware para el canal principal sin nombre (también define su frecuencia y
+   el nombre del canal en MQTT). Mismo orden que el enum ModemPreset; los del 9 en adelante son de 2.8. */
+const PRESET_NAME = ["LongFast", "LongSlow", "VLongSlow", "MediumSlow", "MediumFast", "ShortSlow", "ShortFast", "LongMod", "ShortTurbo",
+  "LongTurbo", "LiteFast", "LiteSlow", "NarrowFast", "NarrowSlow", "TinyFast", "TinySlow", "MediumTurbo"];
 function chRealName(i) {
   const c = S.channels[i], n = c && c.settings && c.settings.name;
   if (n) return n;
-  return (S.cfg.lora && S.cfg.lora.usePreset !== false ? PRESET_NAME[S.cfg.lora.modemPreset] : null) || "LongFast";
+  if (S.cfg.lora && S.cfg.lora.usePreset === false) return "Custom"; /* así lo nombra el firmware con parámetros manuales */
+  return (S.cfg.lora ? PRESET_NAME[S.cfg.lora.modemPreset] : null) || "LongFast";
 }
 function mqRoot(sv) {
   const mc = S.mod.mqtt;
@@ -4837,12 +4905,55 @@ function onFromRadio(fr) {
     case "channel": S.channels[pv.value.index] = pv.value; scheduleRefresh("config"); if (ready()) mqSubscribe(); clearTimeout(chT); chT = setTimeout(saveChCache, 800); break;
     case "mqttClientProxyMessage": mqProxyUp(pv.value); break;
     case "clientNotification": onClientNotification(pv.value); break;
-    case "packet": onAdminPacket(pv.value); break;
+    case "packet": paquete28(pv.value); onAdminPacket(pv.value); break;
+    case "nodeInfo": nodo28(pv.value); break;
     case "configCompleteId": if (S.device && S.status !== ST.DeviceConfigured) { S.status = ST.DeviceConfigured; onConfigured(S.device); scheduleRefresh("all"); } break;
     case "metadata": S.meta = pv.value; try { S.metaObj = msgToObj(NMesh.DeviceMetadataSchema, pv.value); } catch (e) {} scheduleRefresh("side"); scheduleRefresh("tele"); break;
     default: break;
   }
 }
+/* ───────────────────────── novedades del firmware 2.8 ─────────────────────────
+   La librería de conexión decodifica con esquemas 2.7: lo nuevo de 2.8 se lee acá, del mismo
+   flujo, con los esquemas propios. Como las dos lecturas corren en paralelo, las marcas se guardan
+   por número de paquete y se aplican al mensaje cuando llega (o enseguida, si ya llegó). */
+const MARCA28 = new Map();
+const fw281 = () => { const f = fwNum(S.meta && S.meta.firmwareVersion); return !!f && f >= fwNum("2.8.1"); };
+function msgPorId(id) { for (let i = S.msgs.length - 1, k = 0; i >= 0 && k < 3000; i--, k++) if (S.msgs[i].id === id) return S.msgs[i]; return null; }
+function marca28(id, k) {
+  if (!id) return;
+  let o = MARCA28.get(id); if (!o) { o = {}; MARCA28.set(id, o); if (MARCA28.size > 3000) MARCA28.delete(MARCA28.keys().next().value); }
+  o[k] = true;
+  const m = msgPorId(id); if (m && !m[k]) { m[k] = true; S.msgRev = (S.msgRev || 0) + 1; scheduleRefresh("msgs"); persistSoon(); }
+}
+function paquete28(p) {
+  if (!p) return;
+  if (p.xeddsaSigned && p.from && p.from !== S.me) marca28(p.id, "firmado");
+  /* un paquete que llega por radio prueba que ese nodo se escucha con la configuración actual */
+  if (!p.viaMqtt && p.from && p.from !== S.me) { const n = S.nodes.get(p.from); if (n && n.otraRadio) upsertNode(p.from, { otraRadio: false }); }
+  if (p.payloadVariant.case !== "decoded") return;
+  const d = p.payloadVariant.value;
+  /* acuse con prueba criptográfica de que lo recibió justo el destinatario (2.8) */
+  if (d.portnum === NPort.PortNum.ROUTING_APP && d.requestId && p.ackProofStatus === 1) marca28(d.requestId, "verif");
+  if (d.portnum === NPort.PortNum.WAYPOINT_APP) { try { geo28(fromBinary(NMesh.WaypointSchema, d.payload)); } catch (e) {} }
+}
+/* geocercas de los puntos de referencia: círculo (metros) y/o rectángulo */
+S.wpGeo = new Map();
+function geo28(w) {
+  if (!w || !w.id) return;
+  const b = w.boundingBox;
+  const g = { r: w.geofenceRadius || 0, box: b && (b.latitudeNorthI || b.latitudeSouthI) ? { n: b.latitudeNorthI / 1e7, s: b.latitudeSouthI / 1e7, e: b.longitudeEastI / 1e7, o: b.longitudeWestI / 1e7 } : null, entra: !!w.notifyOnEnter, sale: !!w.notifyOnExit, favs: !!w.notifyFavoritesOnly };
+  if (!g.r && !g.box) { S.wpGeo.delete(w.id); return; }
+  S.wpGeo.set(w.id, g);
+  const x = S.waypoints.get(w.id); if (x) { x.geo = g; scheduleRefresh("tele"); }
+}
+/* 2.8.1 informa por cada nodo si se lo escuchó con la configuración de radio que tiene ahora tu nodo */
+function nodo28(ni) {
+  if (!ni || !ni.num || ni.num === S.me || !fw281()) return;
+  if (ni.viaMqtt) return; /* los que llegan por Internet no tienen ese dato */
+  if (!ni.lastHeard) return;
+  upsertNode(ni.num, { otraRadio: !ni.heardOnCurrentLora });
+}
+const OTRA_RADIO_TIP = "Tu nodo lo escuchó con otra configuración de radio (otro preset, región, frecuencia o nombre del canal principal). Con la configuración actual probablemente no lo alcanzás.";
 function onClientNotification(n) {
   const msg = n.message || "";
   if (!msg) return;
@@ -5229,10 +5340,10 @@ function clearNotif(conv) { if (IS_APP && window.AndroidBridge.clearNotif) { try
 function openConv(k) { if (!k) return; abrirConv(k); }
 function notifyMsg(msg, alert) {
   const n = S.nodes.get(msg.from), who = n ? nodeName(n) : nameOf(msg.from), conv = convOf(msg);
-  if (alert) return sysNotify("alerta", conv, "🚨 ALERTA de " + who, msg.text);
-  if (!msg.dm && sndCfg().mutedCh.includes(msg.ch)) return;
+  if (alert) return sysNotify("alerta", conv, "🚨 ALERTA de " + who, textoPlano(msg.text));
+  if (!msg.dm && !msg.mencion && sndCfg().mutedCh.includes(msg.ch)) return; /* una mención avisa aunque el canal esté silenciado */
   const kind = n && isFav(n) ? "fav" : msg.dm ? "dm" : "ch";
-  sysNotify(kind, conv, msg.dm ? who + (kind === "fav" ? " ★" : "") : "# " + chName(msg.ch) + " · " + who, msg.text);
+  sysNotify(kind, conv, (msg.mencion ? "@ Te menciona · " : "") + (msg.dm ? who + (kind === "fav" ? " ★" : "") : "# " + chName(msg.ch) + " · " + who), textoPlano(msg.text));
 }
 window.addEventListener("ab:open-conv", (e) => openConv(e.detail && e.detail[0]));
 window.addEventListener("ab:app-visible", (e) => { if (e.detail && e.detail[0] === "1" && S.view === "messages") clearNotif(S.conv); });
@@ -5387,6 +5498,7 @@ function nsDraw() {
     ["Función", roleLabel(n)],
     ["Visto", n.lastHeard ? ago(n.lastHeard) + " (" + hhmm(n.lastHeard * 1000) + ")" : "Nunca"],
     !me ? ["Conexión", conn] : null,
+    !me && n.otraRadio ? ["Configuración de radio", "Se lo escuchó con otra configuración (otro preset, región, frecuencia o canal principal). Con la actual probablemente no se lo alcanza."] : null,
     !me && n.relay ? ["Retransmitido por", relayName(n.relay)] : null,
     !me ? ["Señal (último paquete)", n.snr != null ? "SNR " + n.snr.toFixed(1) + " dB" + (n.rssi != null ? " · RSSI " + n.rssi + " dBm" : "") : "—"] : null,
     ["Batería", dm.batteryLevel != null ? fmtTele("batteryLevel", dm.batteryLevel) + (dm.voltage ? " · " + dm.voltage.toFixed(2) + " V" : "") : battText(n.battery)],
@@ -5466,6 +5578,98 @@ function reactsEl(x) {
 let msgMenuEl = null;
 function closeMsgMenu() { if (msgMenuEl) msgMenuEl.remove(); msgMenuEl = null; }
 document.addEventListener("pointerdown", (e) => { if (msgMenuEl && !msgMenuEl.contains(e.target)) closeMsgMenu(); }, true);
+/* ───────────────────────── menciones (@) ─────────────────────────
+   En el aire una mención viaja como «@!» y los 8 dígitos del identificador del nodo (por ejemplo
+   @!a1b2c3d4), igual que en las aplicaciones oficiales: así sigue valiendo aunque el nodo cambie de
+   nombre. En pantalla se muestra el nombre. Al escribir, «@» y unas letras ofrecen los nodos. */
+const MENC_RE = /@!([0-9a-fA-F]{8})(?![0-9a-fA-F])/g;
+const textoPlano = (t) => String(t == null ? "" : t).replace(MENC_RE, (x, h) => "@" + nameOf(parseInt(h, 16) >>> 0));
+function textoMenciona(t, num) {
+  if (!t || t.indexOf("@!") < 0) return false;
+  for (const m of String(t).matchAll(MENC_RE)) if ((parseInt(m[1], 16) >>> 0) === num) return true;
+  return false;
+}
+function textoConMenciones(t) {
+  t = String(t == null ? "" : t);
+  if (t.indexOf("@!") < 0) return t;
+  const out = []; let pos = 0;
+  for (const m of t.matchAll(MENC_RE)) {
+    if (m.index > pos) out.push(document.createTextNode(t.slice(pos, m.index)));
+    const num = parseInt(m[1], 16) >>> 0;
+    out.push(el("button", { class: "mencion" + (num === S.me ? " yo" : ""), title: nodeId(num) + " · ver detalle", onclick: (e) => { e.stopPropagation(); openNodeSheet(num); } }, "@" + nameOf(num)));
+    pos = m.index + m[0].length;
+  }
+  if (pos < t.length) out.push(document.createTextNode(t.slice(pos)));
+  return el("span", {}, ...out);
+}
+/* En el cuadro de texto se ve «@Nombre»; al enviar se cambia por el identificador. */
+S.mencEsc = new Map();
+function mencionesAlAire(t) {
+  for (const [lbl, num] of S.mencEsc) if (t.includes(lbl)) t = t.split(lbl).join("@" + nodeId(num));
+  return t;
+}
+function insertarMencion(num, reemplazaDesde) {
+  const i = $("#msgin"); if (!i) return;
+  const lbl = "@" + nameOf(num).replace(/\s+/g, " ");
+  S.mencEsc.set(lbl, num);
+  const v = i.value, pos = i.selectionStart == null ? v.length : i.selectionStart;
+  const desde = reemplazaDesde == null ? pos : reemplazaDesde;
+  const antes = v.slice(0, desde), despues = v.slice(pos);
+  i.value = antes + (antes && !/\s$/.test(antes) ? " " : "") + lbl + " " + despues.replace(/^\s+/, "");
+  const c = i.value.length - despues.replace(/^\s+/, "").length; i.focus(); i.setSelectionRange(c, c);
+  contarComposer(); cerrarSugMenc();
+}
+function contarComposer() { const i = $("#msgin"), c = $("#cnt"); if (i && c) { const b = new TextEncoder().encode(mencionesAlAire(i.value)).length; c.textContent = b + "/200"; c.classList.toggle("exc", b > 200); } }
+let sugMenc = null;
+function cerrarSugMenc() { if (sugMenc) sugMenc.remove(); sugMenc = null; }
+function sugerirMenc() {
+  const i = $("#msgin"); if (!i) return;
+  const v = i.value, pos = i.selectionStart || 0, m = /(^|\s)@([^\s@]{0,20})$/.exec(v.slice(0, pos));
+  if (!m) return cerrarSugMenc();
+  const q = sinTildes(m[2]), desde = pos - m[2].length - 1, l = [];
+  for (const n of S.nodes.values()) {
+    if (n.num === S.me) continue;
+    const h = sinTildes(nodeName(n) + " " + nodeShort(n) + " " + nodeId(n.num));
+    if (!q || h.includes(q)) l.push(n);
+  }
+  l.sort((a, b) => (isFav(b) - isFav(a)) || ((b.lastHeard || 0) - (a.lastHeard || 0)));
+  const top = l.slice(0, 5);
+  if (!top.length) return cerrarSugMenc();
+  if (!sugMenc) { sugMenc = el("div", { class: "sugmenc", role: "listbox", "aria-label": "Mencionar a" }); i.closest(".composer").append(sugMenc); }
+  sugMenc._sel = 0;
+  sugMenc.replaceChildren(...top.map((n, k) => el("button", { type: "button", class: "irait" + (k === 0 ? " on" : ""), role: "option", onmousedown: (e) => { e.preventDefault(); insertarMencion(n.num, desde); } }, avatar(n, 24), el("span", { class: "cvt" }, el("b", {}, (isFav(n) ? "★ " : "") + nodeName(n)), el("small", { class: "muted" }, nodeShort(n) + " · " + ago(n.lastHeard))))));
+  sugMenc._desde = desde; sugMenc._nums = top.map((n) => n.num);
+}
+function teclaMenc(e) {
+  if (!sugMenc) return;
+  const b = [...sugMenc.children];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sugMenc._sel = (sugMenc._sel + (e.key === "ArrowDown" ? 1 : b.length - 1)) % b.length; b.forEach((x, k) => x.classList.toggle("on", k === sugMenc._sel)); }
+  else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); insertarMencion(sugMenc._nums[sugMenc._sel], sugMenc._desde); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrarSugMenc(); }
+}
+/* ── detalle de un mensaje: cómo llegó, cifrado, firma y acuse ── */
+function msgInfo(x) {
+  const rel = (b) => { const c = [...S.nodes.values()].filter((y) => (y.num & 0xff) === b); return c.length === 1 ? nodeName(c[0]) : "nodo …" + b.toString(16).padStart(2, "0"); };
+  const kv = [
+    ["Hora", fDT(x.t)],
+    ["De", x.mine ? "Vos (" + nodeName(S.nodes.get(S.me) || { num: S.me }) + ")" : nameOf(x.from) + " · " + nodeId(x.from)],
+    ["Para", x.dm ? (x.mine ? nameOf(x.to) + " · " + nodeId(x.to) : "Vos (mensaje directo)") : "Canal " + chName(x.ch)],
+    x.mine ? ["Estado", (x.st === "ok" ? (x.dm ? (x.verif ? "Entrega verificada: la prueba criptográfica confirma que lo recibió el destinatario" : "Entregado: el destinatario respondió el acuse") : "Enviado: se escuchó a otro nodo repetirlo") : x.st === "pending" ? "Enviando…" : x.st === "retry" ? "Reintentando" : "No entregado" + (x.why ? ": " + x.why : ""))] : null,
+    !x.mine ? ["Llegó por", x.gw ? "MQTT (gateway " + x.gw + ")" : x.mqtt ? "Internet (MQTT)" : "Radio LoRa"] : null,
+    x.snr !== undefined ? ["Señal", "SNR " + Number(x.snr).toFixed(1) + " dB" + (x.rssi !== undefined ? " · RSSI " + x.rssi + " dBm" : "")] : null,
+    x.hops !== undefined ? ["Saltos", x.hops === 0 ? "Directo" : x.hops + (x.hops === 1 ? " salto" : " saltos") + (x.hopStart ? " (de " + x.hopStart + " permitidos)" : "")] : null,
+    x.relay ? ["Retransmitido por", rel(x.relay & 0xff)] : null,
+    ["Cifrado", x.pki ? "PKI: solo lo lee el destinatario" : x.dm ? (x.mine ? "Lo decide el nodo (PKI si los dos tienen clave)" : "Clave del canal") : pskKind(S.channels[x.ch])],
+    !x.mine ? ["Firma", x.firmado ? "Verificada con la clave pública del remitente" : "Sin firma verificada (firmware anterior a 2.8, o tu nodo todavía no tiene la clave del remitente)"] : null,
+    x.bytes ? ["Tamaño", x.bytes + " bytes"] : null,
+    x.id > 0 ? ["Identificador", "!" + hex8(x.id)] : null,
+  ].filter(Boolean);
+  const dlg = el("div", { class: "modal", onclick: (e) => e.target === dlg && dlg.remove() },
+    el("div", { class: "mbox" }, el("h3", {}, "Detalles del mensaje"), el("div", { class: "tx muted", style: "margin-bottom:10px" }, textoConMenciones(x.text)),
+      el("div", { class: "kvgrid" }, ...kv.flatMap(([k, v]) => [el("span", { class: "muted" }, k), el("span", {}, v)])),
+      el("div", { class: "mfoot" }, el("button", { class: "btn", onclick: () => dlg.remove() }, "Cerrar"))));
+  document.body.append(dlg);
+}
 function msgMenu(x, anchor) {
   closeMsgMenu();
   const ok = x.id > 0 && !isNaN(x.id);
@@ -5475,7 +5679,9 @@ function msgMenu(x, anchor) {
     item("↩ Responder", () => setReply(x), !ok),
     item("Copiar texto", () => { if (IS_APP && window.AndroidBridge.copyText) { window.AndroidBridge.copyText(x.text); toast("Texto copiado"); } else navigator.clipboard.writeText(x.text).then(() => toast("Texto copiado"), () => toast("El navegador no dejó copiar al portapapeles. Seleccioná el texto a mano y copialo con Ctrl+C.", "err")); }),
     !x.mine ? item("Ver detalle del nodo", () => openNodeSheet(x.from)) : null,
-    !x.mine && !x.dm ? item("Responder en privado", () => openDM(x.from)) : null);
+    !x.mine && !x.dm ? item("Responder en privado", () => openDM(x.from)) : null,
+    !x.mine && !x.dm ? item("@ Mencionar a " + nameOf(x.from), () => insertarMencion(x.from)) : null,
+    item("ⓘ Detalles del mensaje", () => msgInfo(x)));
   document.body.append(msgMenuEl);
   const r = anchor.getBoundingClientRect(), mw = msgMenuEl.offsetWidth, mh = msgMenuEl.offsetHeight;
   msgMenuEl.style.left = clamp(r.right - mw, 8, innerWidth - mw - 8) + "px";

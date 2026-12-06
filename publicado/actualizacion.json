@@ -1,0 +1,30 @@
+{
+  "formato": 1,
+  "proyecto": "OPEN SOURCE PARIZ",
+  "version": "1.15",
+  "fecha": "5 de diciembre de 2026",
+  "notas": [
+    "Actualizaciones automáticas",
+    "Publicación"
+  ],
+  "portal": {
+    "version": "1.15",
+    "archivo": "portal-lora-mesh.html",
+    "bytes": 1242041,
+    "sha256": "21e547082edbf47777034103ec46fb78040d19cd395e2d15a5036e0d9d914f32"
+  },
+  "android": {
+    "version": "1.15",
+    "archivo": "OPEN-SOURCE-PARIZ-app-1.15.apk",
+    "bytes": 603636,
+    "sha256": "34e465f10e858b6d33386904662af1dfc590e03033ad3ffa46e80dfb0f546690"
+  },
+  "windows": {
+    "version": "1.15.0",
+    "pagina": "https://github.com/parizeliseo/RED-LORA-MESH#descargar-y-usar"
+  },
+  "minimos": {
+    "android": "1.15",
+    "windows": "1.15.0"
+  }
+}

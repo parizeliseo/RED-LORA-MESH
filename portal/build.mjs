@@ -9,7 +9,10 @@ const fecha = new Date().toLocaleDateString("es-AR", { day: "2-digit", month: "2
 js = js.replace(/__BUILD__/g, fecha);
 const fondo = "data:image/jpeg;base64," + readFileSync("src/fondo.jpg").toString("base64");
 const css = readFileSync("src/style.css", "utf8").replace("__FONDO__", () => fondo);
-const html = readFileSync("src/template.html", "utf8").replace("/*CSS*/", () => css).replace("/*JS*/", () => js);
+/* la versión va también en una etiqueta al principio: las aplicaciones la leen sin abrir el portal
+   (para saber si una actualización descargada es más nueva que la que traen adentro) */
+const version = /PORTAL_VER = "([^"]+)"/.exec(readFileSync("src/app.js", "utf8"))[1];
+const html = readFileSync("src/template.html", "utf8").replace("__VERSION__", version).replace("/*CSS*/", () => css).replace("/*JS*/", () => js);
 mkdirSync("dist", { recursive: true });
 writeFileSync("dist/portal-meshtastic.html", html);
 console.log("OK", (html.length / 1024).toFixed(0) + " KB");

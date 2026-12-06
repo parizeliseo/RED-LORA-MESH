@@ -645,6 +645,12 @@ ch("La aplicación para Windows",
  ("warn", "<b>Si el puente no se pone en verde:</b> casi siempre es porque el puente de Python quedó abierto en otra ventana y ocupa el mismo puerto (9001). Cerralo: la aplicación ya no lo necesita."),
 )
 
+ch("Actualizaciones",
+ ("p", "Al abrirlo con Internet, el portal se fija si hay una versión nueva publicada en el repositorio del proyecto. Si la hay, aparece arriba <b>Hay una versión nueva del portal</b> con el botón <b>Descargar</b>: baja el archivo nuevo, comprueba su huella SHA-256 y lo guarda en Descargas. Reemplazá con él el archivo que usás y abrilo: los mensajes, nodos y ajustes quedan guardados en el navegador, así que siguen ahí."),
+ ("p", "Un navegador no deja que una página se reemplace sola: por eso el último paso (usar el archivo nuevo) lo hacés vos. En las aplicaciones de Android y Windows el portal nuevo se instala solo."),
+ ("p", "En <b>Ajustes → Actualizaciones</b> están <b>Buscar ahora</b> y el interruptor para que no busque al abrir."),
+)
+
 ch("Firmware 2.8: firmas, menciones y avisos",
  ("p", "El firmware 2.8 trae novedades que el portal ya muestra. Todas necesitan que el nodo tenga <b>2.8.1 o posterior</b> (la versión 2.8.0 fue retirada); con un nodo 2.7 todo funciona igual que antes, solo que sin estas marcas."),
  ("h3", "Mensajes firmados y entrega verificada"),

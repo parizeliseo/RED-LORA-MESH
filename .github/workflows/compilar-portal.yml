@@ -7,7 +7,7 @@ name: Compilar el portal
 on:
   push:
     branches: [main]
-    paths: ["portal/**", ".github/workflows/compilar-portal.yml"]
+    paths: ["portal/**", "publicado/**", "herramientas/**", "CHANGELOG.md", ".github/workflows/compilar-portal.yml"]
   pull_request:
     paths: ["portal/**"]
   workflow_dispatch:
@@ -93,6 +93,15 @@ jobs:
       - name: Novedades del firmware 2.8 (firmas, acuses, menciones, geocercas)
         working-directory: portal
         run: python pruebas/t_firmware28.py
+
+      - name: Aviso de actualizaciones en el portal
+        working-directory: portal
+        run: python pruebas/t_actualizar.py
+
+      # publicado/actualizacion.json es lo que consultan las aplicaciones para actualizarse solas:
+      # tiene que coincidir con los archivos publicados (versión, tamaño y huella de cada uno)
+      - name: El aviso de actualizaciones está al día con lo publicado
+        run: node herramientas/actualizacion.mjs --comprobar
 
       - name: Historial grande guardado (IndexedDB), copia y restauración
         working-directory: portal

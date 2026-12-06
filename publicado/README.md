@@ -3,7 +3,8 @@
 | Archivo | Para qué |
 |---|---|
 | `portal-lora-mesh.html` | Portal para computadora. Abrir con Chrome, Edge, Brave u Opera. |
-| `OPEN-SOURCE-PARIZ-app-1.11.apk` | Aplicación Android 7.0 o más nuevo. |
+| `OPEN-SOURCE-PARIZ-app-1.15.apk` | Aplicación Android 7.0 o más nuevo. |
+| `actualizacion.json` | Aviso de actualizaciones (lo leen las aplicaciones y el portal; lo arma `herramientas/actualizacion.mjs`). |
 | `Instructivo-portal-OPEN-SOURCE-PARIZ.pdf` | Instructivo del portal. |
 | `Instructivo-app-Android-OPEN-SOURCE-PARIZ.pdf` | Instructivo de la aplicación. |
 | `Instructivo-app-Windows-OPEN-SOURCE-PARIZ.pdf` | Instructivo de la aplicación para Windows: descarga, instalación, conexión y uso. |

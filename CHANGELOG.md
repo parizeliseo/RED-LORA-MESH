@@ -5,6 +5,35 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
 
 ---
 
+## 1.15 — 5 de diciembre de 2026
+
+### Actualizaciones automáticas
+
+- La app de Android, el programa de Windows y el portal consultan
+  `publicado/actualizacion.json` del repositorio al abrir y cada 6 horas. Ahí está la versión, el
+  tamaño y la huella SHA-256 de cada archivo publicado.
+- **Portal** (casi todo el programa): en las dos aplicaciones se descarga, se comprueba y se usa
+  solo al volver a abrir, o enseguida con *Reiniciar ahora*. Si el portal nuevo no arranca bien en
+  30 segundos, se vuelve solo al que trae la aplicación y esa versión no se vuelve a intentar.
+- **App de Android:** la APK nueva se descarga sola; solo se ofrece si está firmada con la misma
+  clave que la instalada. Android pide confirmar la instalación (no se puede evitar).
+- **Programa de Windows:** si la versión nueva está publicada con su instalador y su huella en la
+  página de versiones del repositorio, se descarga y se instala en silencio con *Instalar y
+  reiniciar*. Si no, avisa y lleva a la página.
+- **En el navegador** avisa y ofrece bajar el archivo nuevo ya comprobado (una página no puede
+  reemplazarse sola).
+- *Ajustes → Actualizaciones*: versiones en uso, *Buscar ahora* y el interruptor para apagarlo.
+- Solo se descarga del repositorio, por HTTPS; un archivo con otra huella se descarta.
+
+### Publicación
+
+- `herramientas/actualizacion.mjs` arma el aviso a partir de lo publicado; GitHub comprueba en
+  cada cambio que esté al día con los archivos.
+- APK 1.15 firmada (las 1.12 a 1.14 no se habían publicado firmadas).
+- Las versiones anteriores a 1.15 no saben actualizarse: la 1.15 se instala una vez a mano.
+
+---
+
 ## 1.14 — 5 de diciembre de 2026
 
 Puesta al día con el **firmware 2.8** y con el cliente web oficial nuevo, en el portal y en las

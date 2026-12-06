@@ -12,3 +12,4 @@ docs/instructivo-*/*.pdf
 *.keystore
 *clave-firma*
 clave.txt
+android/app/OPEN-SOURCE-PARIZ.apk

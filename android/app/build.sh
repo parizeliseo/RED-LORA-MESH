@@ -30,6 +30,8 @@ html = src.replace("<head>", "<head><script>" + shim + "</script>", 1)
 open(os.environ["SALIDA"], "w", encoding="utf-8").write(html)
 print("portal:", len(html) // 1024, "KB")
 PY
+# la capa de compatibilidad también por separado: se la agrega al portal que se descargue al actualizar
+cp "$P/shim.js" "$O/assets/www/shim.js"
 
 # 2) recursos y manifiesto
 $T/bin/aapt2_64 compile --dir $P/res -o $O/res.zip

@@ -24,7 +24,8 @@ Todo lo listo para usar está en [`publicado/`](publicado/):
 | Archivo | Qué es |
 |---|---|
 | [`portal-lora-mesh.html`](publicado/portal-lora-mesh.html) | El portal para PC. Un solo archivo: se abre con doble clic. |
-| [`OPEN-SOURCE-PARIZ-app-1.11.apk`](publicado/OPEN-SOURCE-PARIZ-app-1.11.apk) | La aplicación Android (7.0 o más nuevo). |
+| [`OPEN-SOURCE-PARIZ-app-1.15.apk`](publicado/OPEN-SOURCE-PARIZ-app-1.15.apk) | La aplicación Android (7.0 o más nuevo). |
+| [`actualizacion.json`](publicado/actualizacion.json) | El aviso que consultan las aplicaciones y el portal para actualizarse solos. |
 | [`Instructivo-portal-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-portal-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo del portal, con capturas. |
 | [`Instructivo-app-Android-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-app-Android-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación. |
 | [`Instructivo-app-Windows-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-app-Windows-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación para Windows: instalación y uso, paso a paso. |
@@ -34,6 +35,15 @@ y conectá el nodo. Para conectarte **por red (WiFi o LAN)** sirve cualquier nav
 Firefox y Safari incluidos; lo único que esos dos no tienen es USB y Bluetooth.
 
 Qué cambió en cada versión: [`CHANGELOG.md`](CHANGELOG.md).
+
+**Actualizaciones automáticas (desde la 1.15):** la app de Android, el programa de Windows y
+el portal se fijan solos, al abrir y cada 6 horas, si hay una versión nueva en este repositorio
+([`publicado/actualizacion.json`](publicado/actualizacion.json)). En las aplicaciones el portal
+nuevo se descarga, se comprueba (huella SHA-256) y se usa solo; la APK nueva se descarga y
+Android pide confirmar la instalación. Para el programa de Windows completo hace falta que el
+instalador esté publicado en la página de versiones (*Releases*) del repositorio con su huella.
+Para publicar una versión: copiar los archivos nuevos en `publicado/` y correr
+`node herramientas/actualizacion.mjs`.
 
 **Aplicación para Windows 10 y 11:** el instalador pesa 116 MB, más que el límite de GitHub
 para guardarlo en el repositorio. Lo arma y lo prueba GitHub en una computadora con Windows en

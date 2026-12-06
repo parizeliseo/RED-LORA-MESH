@@ -23,7 +23,7 @@ ch("Instalar la aplicación",
  ("table", ["Requisito", "Detalle"], [
    ["Android", "7.0 o más nuevo."],
    ["Nodo LoRa Mesh", "Un módulo con firmware 2.x. Se probó contra Heltec V3 con firmware 2.8."],
-   ["Archivo", "<b>OPEN-SOURCE-PARIZ-app-1.14.apk</b>. No está en Google Play: se instala desde el archivo."],
+   ["Archivo", "<b>OPEN-SOURCE-PARIZ-app-1.15.apk</b>. No está en Google Play: se instala desde el archivo."],
    ["Para cable USB", "Un adaptador <b>OTG</b> y un cable de datos (muchos cables son solo de carga)."]]),
  ("h3", "Pasos"),
  ("steps", [
@@ -34,7 +34,7 @@ ch("Instalar la aplicación",
    "Abrí la app."]),
  ("h3", "Actualizar a una versión nueva"),
  ("p", "Instalá la APK nueva encima de la anterior: los mensajes, los nodos y los ajustes se conservan. Funciona porque todas las versiones van firmadas con la misma <b>clave de firma</b>. Esa clave se entrega aparte y hay que guardarla en un lugar seguro: si se pierde, las versiones futuras ya no se van a poder instalar encima y vas a tener que desinstalar, perdiendo lo guardado en el teléfono."),
- ("note", "Para saber qué versión tenés abierta, mirá en el menú lateral, en <b>Versión del software</b>: dice <b>Portal: 1.14 (app)</b> y la fecha."),
+ ("note", "Para saber qué versión tenés abierta, mirá en el menú lateral, en <b>Versión del software</b>: dice <b>Portal: 1.15 (app)</b> y la fecha."),
 )
 
 ch("Permisos que pide y para qué",
@@ -228,6 +228,19 @@ ch("Cambiar de teléfono o pasar a la PC",
    "Pasá ese archivo al otro equipo (por cable, Drive o correo).",
    "En el otro equipo: el mismo lugar → <b>Restaurar desde una copia</b> y elegí el archivo."]),
  ("note", "La configuración del nodo no viaja en esta copia porque vive en el nodo; tiene su propio respaldo en <i>Administración y respaldo</i>."),
+)
+
+ch("Actualizaciones automáticas",
+ ("p", "Desde la versión 1.15 la app se fija sola si hay una versión nueva publicada en el repositorio del proyecto: al abrirse (a los 20 segundos) y después cada 6 horas, si el teléfono tiene Internet. Sin Internet todo sigue funcionando igual."),
+ ("h3", "Qué se actualiza solo"),
+ ("ul", ["<b>El portal</b> (las pantallas, la conexión con el nodo, el mapa, los mensajes): se descarga y se comprueba solo. Arriba aparece <b>Portal x descargado y comprobado</b>: tocá <b>Reiniciar ahora</b> o esperá a la próxima vez que abras la app.",
+         "<b>La app</b> (Bluetooth, USB, avisos, puente MQTT): se descarga sola y aparece <b>Se descargó la versión x de la app</b> con el botón <b>Instalar</b>. Android siempre pide que confirmes; la primera vez también pide permitir que OPEN SOURCE PARIZ instale actualizaciones (<i>Ajustes → Instalar apps desconocidas</i>). Los mensajes, nodos y ajustes se conservan."]),
+ ("h3", "Cómo se protege"),
+ ("ul", ["Solo descarga del repositorio del proyecto, por HTTPS, y comprueba la huella SHA-256 de cada archivo: si no coincide, lo descarta.",
+         "La app nueva tiene que estar firmada con la misma clave que la instalada; si no, ni la ofrece.",
+         "Si un portal nuevo no arranca bien en 30 segundos, vuelve solo al anterior y no lo vuelve a intentar."]),
+ ("p", "Todo se ve y se maneja en <b>Ajustes → Actualizaciones</b>: la versión que estás usando, <b>Buscar ahora</b> y el interruptor <b>Buscar y descargar solas</b> para apagarlo."),
+ ("note", "Las versiones 1.14 y anteriores no saben actualizarse: la 1.15 hay que instalarla una vez a mano (encima de la anterior). De ahí en adelante llega sola."),
 )
 
 ch("Firmware 2.8: firmas, menciones y avisos",

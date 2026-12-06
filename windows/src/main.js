@@ -18,6 +18,7 @@ const fs = require("fs");
 const os = require("os");
 const red = require("./red");
 const { crearPuente, duracion } = require("./puente");
+const { crearActualizador } = require("./actualizar");
 
 const NOMBRE = "OPEN SOURCE PARIZ";
 const ID_APP = "ar.pariz.portal.escritorio";
@@ -32,13 +33,14 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 app.setAppUserModelId(ID_APP); /* sin esto Windows no muestra los avisos con el nombre del programa */
 app.commandLine.appendSwitch("enable-experimental-web-platform-features"); /* Bluetooth web completo */
 
-let ventana = null, bandeja = null, saliendo = false, avisoBandejaDado = false;
+let ventana = null, bandeja = null, saliendo = false, avisoBandejaDado = false, avisadoAct = "";
 const registro = [];
 function log(t) { const l = new Date().toISOString().slice(11, 19) + " " + t; registro.push(l); if (registro.length > 500) registro.shift(); if (!app.isPackaged) console.log(l); }
 
 /* ── preferencias propias del programa (no las del portal, que viven en el portal) ── */
 const RUTA_PREF = () => path.join(app.getPath("userData"), "preferencias.json");
-let pref = { aBandeja: true, ventana: null, maximizada: false };
+let pref = { aBandeja: true, ventana: null, maximizada: false, actualizarAuto: true };
+let act = null; /* actualizaciones (se crea al arrancar, cuando ya se leyeron las preferencias) */
 function leerPref() { try { pref = { ...pref, ...JSON.parse(fs.readFileSync(RUTA_PREF(), "utf8")) }; } catch (e) { /* primera vez */ } }
 function guardarPref() { try { fs.writeFileSync(RUTA_PREF(), JSON.stringify(pref, null, 1)); } catch (e) { /* sin permiso de escritura */ } }
 
@@ -156,7 +158,9 @@ function crearVentana() {
   });
   ventana.on("focus", () => ventana.flashFrame(false));
 
-  ventana.loadFile(PORTAL);
+  /* el portal descargado (si hay uno más nuevo y comprobado) o el que trae el programa */
+  wc.on("did-finish-load", () => { if (act) act.vigilarArranque(() => { if (ventana) ventana.loadFile(PORTAL); }); });
+  ventana.loadFile(act ? act.portalAUsar() : PORTAL);
 }
 
 function mostrar() {
@@ -229,6 +233,13 @@ ipcMain.handle("puente:abrir", async () => { const r = await puente.abrir(); mos
 ipcMain.handle("puente:estado", () => puente.estadoDetallado());
 
 ipcMain.handle("abrir-enlace", (_e, url) => { abrirFuera(url); return true; });
+/* ── actualizaciones ── */
+ipcMain.handle("act:estado", () => act && act.estado());
+ipcMain.handle("act:buscar", () => act && act.buscar());
+ipcMain.handle("act:auto", (_e, on) => act && act.auto(!!on));
+ipcMain.handle("act:aplicar", () => { if (act && ventana) ventana.loadFile(act.portalAUsar()); return true; });
+ipcMain.handle("act:instalar", () => act && act.instalarPrograma(salir));
+ipcMain.on("portal:listo", () => act && act.portalListo());
 
 ipcMain.on("aviso", (_e, tipo, conv, titulo, texto) => {
   if (!Notification.isSupported()) return;
@@ -351,6 +362,7 @@ function crearMenu() {
     { label: "Ayuda", submenu: [
       { label: "Instructivo (PDF)", enabled: fs.existsSync(instructivo), click: () => shell.openPath(instructivo) },
       { label: "Página del proyecto", click: () => abrirFuera("https://github.com/parizeliseo/RED-LORA-MESH") },
+      { label: "Buscar actualizaciones", click: () => { mostrar(); aPortal("ir", "settings", "portal.act"); if (act) act.buscar(); } },
       { type: "separator" },
       { label: "Carpeta de datos del programa", click: () => shell.openPath(app.getPath("userData")) },
       { label: "Guardar registro de diagnóstico…", click: guardarRegistro },
@@ -379,7 +391,7 @@ function acercaDe() {
   });
 }
 
-function salir() { saliendo = true; puente.cerrar(); app.quit(); }
+function salir() { saliendo = true; puente.cerrar(); if (act) act.detener(); app.quit(); }
 
 /* ── arranque ── */
 app.on("second-instance", () => mostrar());
@@ -388,6 +400,20 @@ app.on("window-all-closed", () => { if (process.platform !== "darwin") salir(); 
 
 app.whenReady().then(async () => {
   leerPref();
+  act = crearActualizador({
+    carpeta: app.getPath("userData"), versionApp: app.getVersion(), portalIncluido: PORTAL,
+    pref: () => pref, guardarPref, log: (t) => log(t),
+    avisar: (e) => {
+      aPortal("actualizacion", e);
+      if (e.portal.listo && e.portal.nuevo && e.portal.nuevo !== avisadoAct && bandeja && process.platform === "win32") {
+        avisadoAct = e.portal.nuevo;
+        bandeja.displayBalloon({ iconType: "info", title: NOMBRE, content: "Se descargó la versión " + e.portal.nuevo + " del portal. Se usa al volver a abrir el programa, o desde Ajustes → Actualizaciones." });
+      }
+    },
+    /* solo en las pruebas (fuera del paquete instalado) se puede apuntar a otro lado */
+    urlAviso: !app.isPackaged ? process.env.PARIZ_ACT_URL : undefined,
+    urlVersion: !app.isPackaged && process.env.PARIZ_ACT_URL ? (process.env.PARIZ_ACT_VERSION_URL || null) : undefined,
+  });
   permisos();
   crearMenu();
   await puente.abrir(); /* si el puerto está ocupado, el portal lo explica al tocar «Iniciar puente» */
@@ -398,4 +424,4 @@ app.whenReady().then(async () => {
 
 module.exports = { _paraPruebas: { puente, pendientes } };
 /* para las pruebas automáticas, solo fuera del paquete instalado */
-if (!app.isPackaged) global.__pruebas = { bandeja: () => ({ nivelBandeja, nivelBarra, tooltip: ultimoTooltip, menu: ultimoMenu }), limpiarPuente: () => puente.limpiarErrores() };
+if (!app.isPackaged) global.__pruebas = { bandeja: () => ({ nivelBandeja, nivelBarra, tooltip: ultimoTooltip, menu: ultimoMenu }), limpiarPuente: () => puente.limpiarErrores(), act: () => act, pref: () => pref };

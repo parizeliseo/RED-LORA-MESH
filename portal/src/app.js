@@ -15,7 +15,7 @@ import * as NPort from "./pb/portnums_pb.js";
 import FIELD_META from "./meta.json";
 import qrcode from "qrcode-generator";
 import jsQR from "jsqr";
-const PORTAL_VER = "1.14", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
+const PORTAL_VER = "1.15", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
 const IS_APP = typeof window !== "undefined" && !!window.AndroidBridge; /* app de Android: Bluetooth, USB, archivos e impresión los da el teléfono */
 const IS_DESK = typeof window !== "undefined" && !!window.__escritorio; /* aplicación de Windows: red, puente MQTT, avisos e impresión los da el programa */
 const ESC = () => (IS_DESK ? window.__escritorio : null);
@@ -1520,8 +1520,9 @@ function a11ySweep(root) {
 }
 function renderMain() {
   const m = $("#main"); m.replaceChildren(); S.form = isCfgView() ? null : S.form;
-  if (!connected() && !(S.view === "settings" && (S.sub === "portal.net" || S.sub === "portal.snd" || S.sub === "portal.ops" || S.sub === "portal.perf" || S.sub === "portal.copia" || S.sub === "portal.gps")) && S.view !== "emerg" && S.view !== "guardia" && S.view !== "topo") return m.append(connectScreen());
+  if (!connected() && !(S.view === "settings" && (S.sub === "portal.net" || S.sub === "portal.snd" || S.sub === "portal.ops" || S.sub === "portal.perf" || S.sub === "portal.copia" || S.sub === "portal.gps" || S.sub === "portal.act")) && S.view !== "emerg" && S.view !== "guardia" && S.view !== "topo") return m.append(connectScreen());
   if (S.status === ST.DeviceConfiguring || S.status === ST.DeviceConnecting) m.append(el("div", { class: "banner" }, "Descargando la configuración del nodo… puede tardar unos segundos con muchos nodos."));
+  { const b = bannerAct(); if (b) m.append(b); }
   if (connected() && S.status === ST.DeviceConfigured) for (const b of avisosNodo()) m.append(b);
   ({ messages: viewMessages, nodes: viewNodes, tele: viewTele, map: viewMap, settings: viewSettings, radio: viewSettings, device: viewSettings, module: viewSettings, console: viewConsole, emerg: viewEmerg, guardia: viewGuardia, topo: viewTopo }[S.view] || viewMessages)(m);
   a11ySweep(m); pestanasDeslizables(m);
@@ -1530,6 +1531,98 @@ function renderMain() {
    vista y un degradado al borde avisa que hay más. Así no ocupan media pantalla. */
 /* Avisos sobre el nodo conectado que conviene ver en cualquier pantalla (como hace el cliente
    oficial nuevo): región sin elegir, transmisión apagada y versiones de firmware retiradas. */
+/* ───────────────────────── actualizaciones ─────────────────────────
+   El portal, la app de Android y el programa de Windows consultan publicado/actualizacion.json del
+   repositorio. En las aplicaciones, la descarga, la comprobación de la huella SHA-256 y la vuelta
+   atrás si algo falla las hace la propia aplicación (Actualizador.java y actualizar.js); acá solo
+   se muestra el estado y los botones. En el navegador se avisa y se ofrece bajar el archivo nuevo,
+   ya comprobado. */
+const ACT_BASE = "https://raw.githubusercontent.com/parizeliseo/RED-LORA-MESH/main/publicado/";
+const ACT_PAGINA = "https://github.com/parizeliseo/RED-LORA-MESH#descargar-y-usar";
+const actWeb = { cfg() { try { return { auto: true, ...JSON.parse(localStorage.getItem("meshportal:act") || "{}") }; } catch (e) { return { auto: true }; } },
+  guardar(c) { try { localStorage.setItem("meshportal:act", JSON.stringify(c)); } catch (e) {} } };
+const ACT = (() => {
+  if (IS_DESK && window.__escritorio.actualizacion) { const x = window.__escritorio.actualizacion; return { tipo: "windows", estado: () => x.estado(), buscar: () => x.buscar(), auto: (on) => x.auto(on), aplicar: () => x.aplicar(), instalar: () => x.instalar(), listo: () => x.listo() }; }
+  if (IS_APP && window.AndroidBridge && window.AndroidBridge.actEstado) { const B = window.AndroidBridge; return { tipo: "android", estado: async () => JSON.parse(B.actEstado()), buscar: async () => B.actBuscar(), auto: async (on) => B.actAuto(!!on), aplicar: async () => B.actAplicar(), instalar: async () => B.actInstalar(), listo: () => B.portalListo() }; }
+  if (IS_APP || IS_DESK) return null; /* una versión de la aplicación anterior a 1.15: no sabe actualizarse */
+  let est = { auto: actWeb.cfg().auto, buscando: false, ultima: 0, error: "", portal: { incluido: PORTAL_VER, activo: PORTAL_VER, nuevo: null, listo: false }, web: true }, aviso = null;
+  return { tipo: "web",
+    estado: async () => est,
+    async buscar() {
+      est = { ...est, buscando: true, error: "" }; actCambio(est);
+      try {
+        const r = await fetch(ACT_BASE + "actualizacion.json?t=" + Date.now(), { cache: "no-store", signal: AbortSignal.timeout(20000) });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        aviso = await r.json();
+        if (aviso.formato !== 1 || !aviso.portal) throw new Error("aviso con un formato que este portal no conoce");
+        est = { ...est, ultima: Date.now(), portal: { ...est.portal, nuevo: verMayor(aviso.portal.version, PORTAL_VER) ? aviso.portal.version : null } };
+      } catch (e) { est = { ...est, error: e.message || String(e) }; }
+      est = { ...est, buscando: false }; actCambio(est); return est;
+    },
+    async auto(on) { const c = actWeb.cfg(); c.auto = !!on; actWeb.guardar(c); est = { ...est, auto: !!on }; actCambio(est); return est; },
+    /* el archivo nuevo se baja, se comprueba su huella y se guarda: reemplazá con él el que abrís */
+    async aplicar() {
+      if (!aviso) return;
+      const r = await fetch(ACT_BASE + aviso.portal.archivo + "?v=" + encodeURIComponent(aviso.portal.version), { cache: "no-store" });
+      const b = new Uint8Array(await r.arrayBuffer());
+      if (b.length !== aviso.portal.bytes) throw new Error("el archivo descargado no tiene el tamaño esperado");
+      if (crypto.subtle) { const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join(""); if (h !== aviso.portal.sha256) throw new Error("el archivo descargado no coincide con su huella: se descartó"); }
+      download("portal-lora-mesh.html", new Blob([b], { type: "text/html" }));
+      toast("Se descargó el portal " + aviso.portal.version + ". Reemplazá con él el archivo que usás y abrilo de nuevo: tus datos quedan en el navegador.", "ok");
+    },
+    instalar: async () => {}, listo: () => {} };
+})();
+const actAbrir = (url) => { if (IS_APP) window.AndroidBridge.openUrl(url); else if (IS_DESK && ESC().abrirEnlace) ESC().abrirEnlace(url); else window.open(url, "_blank", "noopener"); };
+const verMayor = (a, b) => { const x = String(a || 0).split(".").map((n) => +n || 0), y = String(b || 0).split(".").map((n) => +n || 0); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+S.act = null;
+function actCambio(e) { S.act = e; if (S.view === "settings" && S.sub === "portal.act") renderMain(); else { const b = $("#bannerAct"), n = bannerAct(); if (b && n) b.replaceWith(n); else if (b) b.remove(); else if (n) { const m = $("#main"); if (m) m.prepend(n); } } }
+function iniciarAct() {
+  if (!ACT) return;
+  if (ACT.tipo === "windows") ESC().enEvento("actualizacion", actCambio);
+  if (ACT.tipo === "android") window.addEventListener("ab:actualizacion", (e) => { try { actCambio(JSON.parse(e.detail[0])); } catch (x) {} });
+  ACT.estado().then((e) => e && actCambio(e)).catch(() => {});
+  if (ACT.tipo === "web" && ACT_AUTO_WEB()) setTimeout(() => ACT.buscar(), 15000);
+  setTimeout(() => { try { ACT.listo(); } catch (e) {} }, 1500); /* «este portal arrancó bien»: si no llega, la aplicación vuelve al anterior */
+}
+const ACT_AUTO_WEB = () => actWeb.cfg().auto && navigator.onLine !== false && !/^(127\.|localhost)/.test(location.hostname || "x") && !window.__pruebas;
+let actOculto = "";
+function bannerAct() {
+  const e = S.act; if (!e || !ACT) return null;
+  const p = e.portal || {}, g = e.programa || {}, quien = ACT.tipo === "android" ? "la app" : "el programa";
+  const caja = (txt, ...bot) => el("div", { class: "banner aviso act", id: "bannerAct" }, el("span", {}, txt), el("span", {}, ...bot, " ", el("button", { class: "mini", onclick: () => { actOculto = clave; $("#bannerAct") && $("#bannerAct").remove(); } }, "Después")));
+  let clave = "";
+  if (p.requiere) { clave = "req" + p.nuevo; if (actOculto === clave) return null; return caja("⬆ Hay un portal nuevo (" + p.nuevo + "), pero necesita " + quien + " " + p.requiere + " o más nueva. Actualizá " + quien + " primero.", el("button", { class: "mini", onclick: () => actAbrir(ACT_PAGINA) }, "Ver página")); }
+  if (g.descargado && ACT.tipo === "android") { clave = "apk" + g.nuevo; if (actOculto === clave) return null; return caja("⬆ Se descargó la versión " + g.nuevo + " de la app. Android te va a pedir que confirmes la instalación; tus mensajes y ajustes se conservan.", el("button", { class: "mini acc", onclick: () => ACT.instalar() }, "Instalar")); }
+  if (g.nuevo && ACT.tipo === "windows") { clave = "win" + g.nuevo; if (actOculto === clave) return null;
+    return g.instalador ? caja("⬆ Hay una versión nueva del programa (" + g.nuevo + "). Se instala sola en unos segundos y vuelve a abrir; tus datos se conservan.", el("button", { class: "mini acc", onclick: () => ACT.instalar().then((ok) => { if (!ok) toast("Todavía se está descargando: probá en un rato", "info"); }) }, "Instalar y reiniciar"))
+      : caja("⬆ Hay una versión nueva del programa (" + g.nuevo + ") para descargar desde la página del proyecto.", el("button", { class: "mini", onclick: () => actAbrir(g.pagina || ACT_PAGINA) }, "Ver página")); }
+  if (p.nuevo && p.listo) { clave = "portal" + p.nuevo; if (actOculto === clave) return null; return caja("⬆ Portal " + p.nuevo + " descargado y comprobado. Se usa al volver a abrir " + quien + ", o ahora mismo.", el("button", { class: "mini acc", onclick: () => ACT.aplicar() }, "Reiniciar ahora")); }
+  if (p.nuevo && ACT.tipo === "web") { clave = "web" + p.nuevo; if (actOculto === clave) return null; return caja("⬆ Hay una versión nueva del portal (" + p.nuevo + "). Bajala y reemplazá con ella este archivo: los mensajes y ajustes quedan guardados en el navegador.", el("button", { class: "mini acc", onclick: () => ACT.aplicar().catch((x) => toast("No se pudo descargar: " + x.message, "err")) }, "Descargar")); }
+  return null;
+}
+function viewAct(body) {
+  const e = S.act || {}, p = e.portal || {}, g = e.programa || {};
+  const sw = (on, f) => el("label", { class: "sw" }, el("input", { type: "checkbox", checked: !!on, onchange: (x) => f(x.target.checked) }), el("span", {}));
+  const quien = !ACT ? "" : ACT.tipo === "android" ? "la app" : ACT.tipo === "windows" ? "el programa" : "el portal";
+  body.append(el("header", { class: "ph" }, el("div", {}, el("h2", {}, "Actualizaciones"), el("small", { class: "muted" }, "Se buscan en el repositorio del proyecto, en GitHub."))),
+    !ACT ? el("div", { class: "form" }, el("div", { class: "card" }, "Esta versión de la aplicación no sabe actualizarse sola. Instalá la 1.15 o más nueva desde la página del proyecto; desde ahí las actualizaciones llegan solas."), actRow("Página del proyecto", "Ahí están la app y los instructivos.", el("button", { class: "btn ghost", onclick: () => actAbrir(ACT_PAGINA) }, "Abrir")))
+    : el("div", { class: "form" },
+      bannerAct() || el("div", { class: "card" }, e.buscando ? "Buscando…" : e.error ? "⚠ La última búsqueda no se pudo completar: " + e.error : e.ultima ? "Está todo al día (última búsqueda: " + fDT(e.ultima) + ")." : "Todavía no se buscó en esta sesión."),
+      secH("Versiones"),
+      actRow("Portal", ACT.tipo === "web" ? "Este archivo." : "El que se está usando" + (p.incluido && p.activo !== p.incluido ? " (descargado; " + quien + " trae el " + p.incluido + ")" : "") + ".", el("b", {}, p.activo || PORTAL_VER)),
+      ACT.tipo !== "web" ? actRow(ACT.tipo === "android" ? "App de Android" : "Programa de Windows", "La parte que maneja Bluetooth, USB, avisos" + (ACT.tipo === "windows" ? ", la bandeja y el puente MQTT." : " y el teléfono."), el("b", {}, g.version || "")) : null,
+      secH("Búsqueda"),
+      actRow("Buscar y descargar solas", ACT.tipo === "web" ? "Al abrir el portal con Internet se fija si hay una versión nueva y avisa." : "Al abrir y cada 6 horas, si hay Internet. Lo nuevo se descarga y se comprueba solo; el portal nuevo se usa al volver a abrir " + quien + (ACT.tipo === "android" ? " y la app nueva se instala cuando confirmás." : "."), sw(e.auto, (on) => ACT.auto(on))),
+      actRow("Buscar ahora", e.ultima ? "Última búsqueda: " + fDT(e.ultima) + "." : "", el("button", { class: "btn ghost", disabled: !!e.buscando, onclick: () => ACT.buscar() }, e.buscando ? "Buscando…" : "Buscar ahora")),
+      secH("Cómo se protege"),
+      el("ul", { class: "tips" }, [
+        "Solo se descarga del repositorio del proyecto, por HTTPS.",
+        "Cada archivo trae su huella SHA-256 en el aviso: si no coincide, se descarta y no se usa.",
+        ACT.tipo === "android" ? "La app nueva tiene que estar firmada con la misma clave que la instalada; si no, ni se ofrece. Android siempre pide que confirmes la instalación." : ACT.tipo === "windows" ? "El programa nuevo se instala solo si está publicado con su huella en la página de versiones del repositorio." : "En el navegador el portal no puede reemplazarse solo: se descarga el archivo nuevo, ya comprobado, para que lo uses en lugar de este.",
+        ACT.tipo !== "web" ? "Si un portal nuevo no arranca bien en 30 segundos, se vuelve solo al anterior y esa versión no se vuelve a intentar." : "Los mensajes, nodos y ajustes quedan guardados en el navegador y siguen ahí al abrir el archivo nuevo.",
+        "Sin Internet todo sigue funcionando igual: solo no se buscan actualizaciones.",
+      ].map((t) => el("li", {}, t)))));
+}
 function avisosNodo() {
   const out = [], lora = S.cfg.lora, fw = (S.meta && S.meta.firmwareVersion) || "";
   const ir = (sub, txt) => el("button", { class: "mini", onclick: () => setView("radio", "radio." + sub) }, txt);
@@ -3808,7 +3901,7 @@ const GROUPS = {
   radio: { title: "Configuración de radio", items: [["radio.lora", "LoRa"], ["radio.channels", "Canales"], ["radio.security", "Seguridad"]] },
   device: { title: "Configuración del dispositivo", items: [["dev.user", "Usuario"], ["dev.device", "Dispositivo"], ["dev.position", "Posición"], ["dev.power", "Consumo"], ["dev.network", "Conexión de red"], ["dev.display", "Pantalla"], ["dev.bluetooth", "Bluetooth"]] },
   module: { title: "Configuración del módulo", items: [["mod.mqtt", "MQTT"], ["mod.serial", "Conexión serial"], ["mod.externalNotification", "Notificación externa"], ["mod.storeForward", "Store & Forward"], ["mod.rangeTest", "Test de alcance"], ["mod.telemetry", "Telemetría"], ["mod.cannedMessage", "Mensajes predefinidos"], ["mod.audio", "Audio"], ["mod.remoteHardware", "Hardware remoto"], ["mod.neighborInfo", "Información de vecinos"], ["mod.ambientLighting", "Luz ambiental"], ["mod.detectionSensor", "Sensor de presencia"], ["mod.paxcounter", "Contador de personas"], ["mod.trafficManagement", "Gestión de tráfico"], ["mod.statusmessage", "Mensaje de estado"], ["mod.tak", "TAK"], ["mod.meshBeacon", "Baliza de malla"]] },
-  settings: { title: "Ajustes", items: [["portal.net", "Internet y MQTT"], ["portal.ops", "Modo operativo y semáforo"], ["portal.perf", "Rendimiento y limpieza"], ["portal.copia", "Copia de seguridad del portal"], ["portal.snd", "Sonidos y notificaciones"], ["portal.gps", IS_APP ? "GPS del celular" : "Ubicación de esta PC"], ["sys", "Administración y respaldo"]] },
+  settings: { title: "Ajustes", items: [["portal.net", "Internet y MQTT"], ["portal.ops", "Modo operativo y semáforo"], ["portal.perf", "Rendimiento y limpieza"], ["portal.copia", "Copia de seguridad del portal"], ["portal.act", "Actualizaciones"], ["portal.snd", "Sonidos y notificaciones"], ["portal.gps", IS_APP ? "GPS del celular" : "Ubicación de esta PC"], ["sys", "Administración y respaldo"]] },
 };
 const CFG_DESC = { lora: C.Config_LoRaConfigSchema, security: C.Config_SecurityConfigSchema, device: C.Config_DeviceConfigSchema, position: C.Config_PositionConfigSchema, power: C.Config_PowerConfigSchema, network: C.Config_NetworkConfigSchema, display: C.Config_DisplayConfigSchema, bluetooth: C.Config_BluetoothConfigSchema };
 const MOD_DESC = { mqtt: M.ModuleConfig_MQTTConfigSchema, serial: M.ModuleConfig_SerialConfigSchema, externalNotification: M.ModuleConfig_ExternalNotificationConfigSchema, storeForward: M.ModuleConfig_StoreForwardConfigSchema, rangeTest: M.ModuleConfig_RangeTestConfigSchema, telemetry: M.ModuleConfig_TelemetryConfigSchema, cannedMessage: M.ModuleConfig_CannedMessageConfigSchema, audio: M.ModuleConfig_AudioConfigSchema, remoteHardware: M.ModuleConfig_RemoteHardwareConfigSchema, neighborInfo: M.ModuleConfig_NeighborInfoConfigSchema, ambientLighting: M.ModuleConfig_AmbientLightingConfigSchema, detectionSensor: M.ModuleConfig_DetectionSensorConfigSchema, paxcounter: M.ModuleConfig_PaxcounterConfigSchema, trafficManagement: M.ModuleConfig_TrafficManagementConfigSchema, statusmessage: M.ModuleConfig_StatusMessageConfigSchema, tak: M.ModuleConfig_TAKConfigSchema, meshBeacon: M.ModuleConfig_MeshBeaconConfigSchema };
@@ -3851,6 +3944,7 @@ function viewSettings(m) {
   if (sub === "portal.perf") return viewPerf(body);
   if (sub === "portal.copia") return viewCopia(body);
   if (sub === "portal.gps") return viewGps(body);
+  if (sub === "portal.act") return viewAct(body);
   let key, desc, value, kind, title, subtitle, only, hide;
   if (sub === "dev.user") {
     const me = S.nodes.get(S.me);
@@ -5866,7 +5960,9 @@ if (IS_DESK && ESC().enEvento) {
   ESC().enEvento("emergencia", () => openPanic());
   ESC().enEvento("parte", () => abrirParte());
 }
+iniciarAct();
 window.__mesh = S;
+window.__act = { ACT, actCambio, bannerAct };
 window.__ui = { setView, renderMain, startDemo, drawMap, upsertNode };
 window.__conn = { connectNet, makeNetTransport, testNet, diagNode };
 window.__pb = { NMesh, NConfig, NModule, NAdmin, NChannel, NPort, NApp, NClient, NLocal, create, toBinary, fromBinary, startDevice };

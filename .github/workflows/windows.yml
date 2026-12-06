@@ -60,6 +60,10 @@ jobs:
           npm install --no-save playwright-core@1
           node pruebas/humo.js
 
+      - name: Actualizaciones automáticas (con un repositorio de prueba local)
+        working-directory: windows
+        run: node pruebas/t_actualizar.js
+
       - name: Instalar y desinstalar en silencio
         shell: pwsh
         working-directory: windows

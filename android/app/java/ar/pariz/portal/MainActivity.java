@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     BleManager ble;
     UsbSerial usb;
     NetBridge net;
+    Actualizador act;
     ValueCallback<Uri[]> fileCb;
     PermCallback pendingPerm;
     Runnable pendingBtOn;
@@ -101,6 +102,7 @@ public class MainActivity extends Activity {
         ble = new BleManager(this);
         usb = new UsbSerial(this);
         net = new NetBridge(this);
+        act = new Actualizador(this);
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
 
         web.setWebViewClient(new WebViewClient() {
@@ -111,12 +113,16 @@ public class MainActivity extends Activity {
                 String path = u.getPath();
                 if (path == null || path.equals("/") || path.isEmpty()) path = "/index.html";
                 try {
-                    InputStream in = getAssets().open("www" + path);
+                    /* el portal: el descargado del repositorio si hay uno más nuevo y comprobado */
+                    InputStream in = path.equals("/index.html") ? act.abrirPortal() : getAssets().open("www" + path);
                     return new WebResourceResponse(mime(path), "utf-8", in);
-                } catch (IOException e) {
+                } catch (Exception e) {
                     return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
                 }
             }
+
+            @Override
+            public void onPageFinished(WebView v, String url) { act.cargoPagina(); }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -163,6 +169,7 @@ public class MainActivity extends Activity {
             }
         });
         web.loadUrl(ORIGIN + "index.html");
+        act.arrancar();
 
         WsBridge.startOnce(); /* puente MQTT integrado en ws://127.0.0.1:9001 */
         askNotifications();
@@ -409,6 +416,13 @@ public class MainActivity extends Activity {
     /** Lo que el portal puede pedirle al teléfono (window.AndroidBridge). */
     class Bridge {
         @JavascriptInterface public String version() { return "1.8"; }
+        /* actualizaciones (ver Actualizador.java) */
+        @JavascriptInterface public String actEstado() { return act.estadoJson(); }
+        @JavascriptInterface public void actBuscar() { act.buscarEnSegundoPlano(); }
+        @JavascriptInterface public void actAuto(final boolean on) { ui.post(new Runnable() { public void run() { act.setAuto(on); } }); }
+        @JavascriptInterface public void actAplicar() { act.aplicar(); }
+        @JavascriptInterface public void actInstalar() { act.instalarApk(); }
+        @JavascriptInterface public void portalListo() { ui.post(new Runnable() { public void run() { act.portalListo(); } }); }
         @JavascriptInterface public void log(String m) { Log.i(TAG, m); }
 
         /* Bluetooth */

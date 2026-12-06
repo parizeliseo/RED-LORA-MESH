@@ -29,6 +29,15 @@ contextBridge.exposeInMainWorld("__escritorio", {
   puente: () => ipcRenderer.invoke("puente:abrir"),
   puenteEstado: () => ipcRenderer.invoke("puente:estado"),
   noLeidos: (n) => ipcRenderer.send("no-leidos", n | 0),
+  /* actualizaciones desde el repositorio (ver src/actualizar.js) */
+  actualizacion: {
+    estado: () => ipcRenderer.invoke("act:estado"),
+    buscar: () => ipcRenderer.invoke("act:buscar"),
+    auto: (on) => ipcRenderer.invoke("act:auto", !!on),
+    aplicar: () => ipcRenderer.invoke("act:aplicar"),
+    instalar: () => ipcRenderer.invoke("act:instalar"),
+    listo: () => ipcRenderer.send("portal:listo"),
+  },
   enEvento: (nombre, f) => {
     if (typeof f !== "function") return;
     if (!oyentes.has(nombre)) oyentes.set(nombre, new Set());

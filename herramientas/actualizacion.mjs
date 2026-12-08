@@ -27,13 +27,13 @@ const mayor = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < Math
 const MINIMOS = { android: "1.15", windows: "1.15.0" };
 
 const portalVer = /PORTAL_VER = "([^"]+)"/.exec(leer("portal/src/app.js"))[1];
-const portalArchivo = join(PUB, "portal-lora-mesh.html");
+const portalArchivo = join(PUB, "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html");
 const meta = /<meta name="portal-version" content="([^"]+)">/.exec(readFileSync(portalArchivo, "utf8").slice(0, 4000));
-if (!meta || meta[1] !== portalVer) { console.error("publicado/portal-lora-mesh.html no es la versión " + portalVer + " (tiene " + (meta ? meta[1] : "otra sin etiqueta de versión") + "): copiá portal/dist/portal-meshtastic.html"); process.exit(1); }
+if (!meta || meta[1] !== portalVer) { console.error("publicado/OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html no es la versión " + portalVer + " (tiene " + (meta ? meta[1] : "otra sin etiqueta de versión") + "): copiá portal/dist/portal-meshtastic.html"); process.exit(1); }
 
 /* la APK publicada de versión más alta (el nombre lleva la versión) */
 let apk = null;
-for (const f of readdirSync(PUB)) { const m = /^OPEN-SOURCE-PARIZ-app-([\d.]+)\.apk$/.exec(f); if (m && (!apk || mayor(m[1], apk.version))) apk = { version: m[1], archivo: f }; }
+for (const f of readdirSync(PUB)) { const m = /^OPEN-SOURCE-PARIZ-App-Android-([\d.]+)\.apk$/.exec(f); if (m && (!apk || mayor(m[1], apk.version))) apk = { version: m[1], archivo: f }; }
 
 /* fecha y novedades: las del primer apartado del CHANGELOG */
 const cl = leer("CHANGELOG.md"), sec = /^## ([\d.]+) — (.+)$/m.exec(cl);
@@ -47,7 +47,7 @@ const datos = {
   version: sec[1],
   fecha: sec[2],
   notas,
-  portal: { version: portalVer, archivo: "portal-lora-mesh.html", ...huella(portalArchivo) },
+  portal: { version: portalVer, archivo: "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html", ...huella(portalArchivo) },
   android: apk ? { version: apk.version, archivo: apk.archivo, ...huella(join(PUB, apk.archivo)) } : null,
   /* El instalador de Windows pesa unos 90 MB: no va en el repositorio. Si hay una versión publicada
      (Releases) con el instalador, el programa la toma de ahí; si no, avisa y lleva a la página. */

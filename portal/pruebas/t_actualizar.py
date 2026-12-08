@@ -12,12 +12,12 @@ ver = re.search(r'<meta name="portal-version" content="([^"]+)">', html).group(1
 nuevo = html.replace('content="' + ver + '"', 'content="9.9"', 1).encode()
 estado = {"huella": hashlib.sha256(nuevo).hexdigest()}
 def aviso():
-    return {"formato": 1, "version": "9.9", "portal": {"version": "9.9", "archivo": "portal-lora-mesh.html", "bytes": len(nuevo), "sha256": estado["huella"]},
+    return {"formato": 1, "version": "9.9", "portal": {"version": "9.9", "archivo": "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html", "bytes": len(nuevo), "sha256": estado["huella"]},
             "windows": {"version": "1.15.0"}, "minimos": {"android": "1.15", "windows": "1.15.0"}}
 def repo(r):
     u = r.request.url
     if "actualizacion.json" in u: return r.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"}, body=json.dumps(aviso()))
-    if "portal-lora-mesh.html" in u: return r.fulfill(status=200, content_type="text/plain", headers={"access-control-allow-origin": "*"}, body=nuevo)
+    if "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html" in u: return r.fulfill(status=200, content_type="text/plain", headers={"access-control-allow-origin": "*"}, body=nuevo)
     return r.abort()
 
 with sync_playwright() as p:
@@ -34,7 +34,7 @@ with sync_playwright() as p:
         pg.click("#bannerAct button:has-text('Descargar')")
     dl = d.value
     contenido = open(dl.path(), "rb").read()
-    chequeo("baja el archivo nuevo con su nombre y comprobado", dl.suggested_filename == "portal-lora-mesh.html" and hashlib.sha256(contenido).hexdigest() == estado["huella"])
+    chequeo("baja el archivo nuevo con su nombre y comprobado", dl.suggested_filename == "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html" and hashlib.sha256(contenido).hexdigest() == estado["huella"])
     estado["huella"] = "0" * 64
     pg.evaluate("() => window.__act.ACT.buscar()")
     bajo = []

@@ -26,10 +26,12 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
   (*Factor de dispersión*, *Tasa de codificación*, *Corrección de frecuencia*, *Tiempo de
   espera*, *Latido*, *Tasa de bits*, *Registro de depuración*, etc.) y se corrigieron errores
   como «Configuración de elecenergía» o «Sin señal hace hace 4 h».
-- **Los instructivos en PDF cambiaron de nombre:** *Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf*,
-  *Instructivo-de-la-app-para-Android-OPEN-SOURCE-PARIZ.pdf* e
-  *Instructivo-de-la-app-para-Windows-OPEN-SOURCE-PARIZ.pdf*. Los tres suman el capítulo
-  *Idiomas*.
+- **Nombres de archivo uniformes**, todos con la marca adelante:
+  *OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html*, *OPEN-SOURCE-PARIZ-App-Android-1.18.apk*,
+  *OPEN-SOURCE-PARIZ-Instructivo-del-Portal.pdf*, *OPEN-SOURCE-PARIZ-Instructivo-App-Android.pdf* y
+  *OPEN-SOURCE-PARIZ-Instructivo-App-Windows.pdf*. Las actualizaciones automáticas siguen
+  funcionando: el aviso de actualización dice el nombre de cada archivo. Los tres instructivos
+  suman el capítulo *Idiomas*.
 
 ### Pruebas
 

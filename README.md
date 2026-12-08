@@ -30,12 +30,12 @@ Todo lo listo para usar está en [`publicado/`](publicado/):
 
 | Archivo | Qué es |
 |---|---|
-| [`portal-lora-mesh.html`](publicado/portal-lora-mesh.html) | El portal para PC. Un solo archivo: se abre con doble clic. |
-| [`OPEN-SOURCE-PARIZ-app-1.18.apk`](publicado/OPEN-SOURCE-PARIZ-app-1.18.apk) | La aplicación Android (7.0 o más nuevo). |
+| [`OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html`](publicado/OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html) | El portal para PC. Un solo archivo: se abre con doble clic. |
+| [`OPEN-SOURCE-PARIZ-App-Android-1.18.apk`](publicado/OPEN-SOURCE-PARIZ-App-Android-1.18.apk) | La aplicación Android (7.0 o más nuevo). |
 | [`actualizacion.json`](publicado/actualizacion.json) | El aviso que consultan las aplicaciones y el portal para actualizarse solos. |
-| [`Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo del portal, con capturas. |
-| [`Instructivo-de-la-app-para-Android-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-de-la-app-para-Android-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación. |
-| [`Instructivo-de-la-app-para-Windows-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-de-la-app-para-Windows-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación para Windows: instalación y uso, paso a paso. |
+| [`OPEN-SOURCE-PARIZ-Instructivo-del-Portal.pdf`](publicado/OPEN-SOURCE-PARIZ-Instructivo-del-Portal.pdf) | Instructivo completo del portal, con capturas. |
+| [`OPEN-SOURCE-PARIZ-Instructivo-App-Android.pdf`](publicado/OPEN-SOURCE-PARIZ-Instructivo-App-Android.pdf) | Instructivo completo de la aplicación. |
+| [`OPEN-SOURCE-PARIZ-Instructivo-App-Windows.pdf`](publicado/OPEN-SOURCE-PARIZ-Instructivo-App-Windows.pdf) | Instructivo completo de la aplicación para Windows: instalación y uso, paso a paso. |
 
 **En la computadora:** descargá el `.html`, abrilo con **Chrome, Edge, Brave u Opera**
 y conectá el nodo. Para conectarte **por red (WiFi o LAN)** sirve cualquier navegador,

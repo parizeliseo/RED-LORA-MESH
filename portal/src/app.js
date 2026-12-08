@@ -1624,7 +1624,7 @@ const ACT = (() => {
       const b = new Uint8Array(await r.arrayBuffer());
       if (b.length !== aviso.portal.bytes) throw new Error("el archivo descargado no tiene el tamaño esperado");
       if (crypto.subtle) { const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join(""); if (h !== aviso.portal.sha256) throw new Error("el archivo descargado no coincide con su huella: se descartó"); }
-      download("portal-lora-mesh.html", new Blob([b], { type: "text/html" }));
+      download(aviso.portal.archivo.split("/").pop() || "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html", new Blob([b], { type: "text/html" }));
       toast("Se descargó el portal " + aviso.portal.version + ". Reemplazá con él el archivo que usás y abrilo de nuevo: tus datos quedan en el navegador.", "ok");
     },
     instalar: async () => {}, listo: () => {} };

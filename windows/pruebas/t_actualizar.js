@@ -18,8 +18,8 @@ const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
 const pub = {};
 let aviso = null;
 function publicar(ver, html, opciones = {}) {
-  pub["portal-lora-mesh.html"] = html;
-  aviso = { formato: 1, version: ver, portal: { version: ver, archivo: "portal-lora-mesh.html", bytes: Buffer.byteLength(html), sha256: opciones.huellaMala ? "0".repeat(64) : sha(html) },
+  pub["OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html"] = html;
+  aviso = { formato: 1, version: ver, portal: { version: ver, archivo: "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html", bytes: Buffer.byteLength(html), sha256: opciones.huellaMala ? "0".repeat(64) : sha(html) },
     windows: { version: opciones.programa || "1.15.0", pagina: "https://example.invalid/pagina" }, minimos: { windows: "1.15.0", android: "1.15" } };
 }
 const srv = http.createServer((req, res) => {
@@ -82,7 +82,7 @@ const srv = http.createServer((req, res) => {
   chequeo("al buscar de nuevo no lo ofrece", !e.portal.listo, e.portal);
 
   /* 5) programa nuevo sin instalador publicado: avisa y ofrece la página */
-  publicar("9.11", pub["portal-lora-mesh.html"], { programa: "9.0.0" });
+  publicar("9.11", pub["OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html"], { programa: "9.0.0" });
   e = await buscar(win);
   await win.waitForTimeout(400);
   chequeo("avisa que hay un programa nuevo (9.0.0) sin instalador", e.programa.nuevo === "9.0.0" && !e.programa.instalador, e.programa);

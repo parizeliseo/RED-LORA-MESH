@@ -9,7 +9,7 @@ on:
     paths:
       - "windows/**"
       - "portal/**"
-      - "publicado/Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf"
+      - "publicado/OPEN-SOURCE-PARIZ-Instructivo-del-Portal.pdf"
       - ".github/workflows/windows.yml"
   workflow_dispatch:
 

@@ -44,8 +44,8 @@
     ],
     "extraResources": [
       {
-        "from": "recursos/Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf",
-        "to": "Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf"
+        "from": "recursos/OPEN-SOURCE-PARIZ-Instructivo-del-Portal.pdf",
+        "to": "OPEN-SOURCE-PARIZ-Instructivo-del-Portal.pdf"
       },
       {
         "from": "LICENSE",

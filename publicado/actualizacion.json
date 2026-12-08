@@ -10,15 +10,15 @@
   ],
   "portal": {
     "version": "1.18",
-    "archivo": "portal-lora-mesh.html",
-    "bytes": 2357800,
-    "sha256": "ad71382dced0f878ecea4735b3a3bfd7b29570cdb8aa95314105973c3db93e80"
+    "archivo": "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html",
+    "bytes": 2357853,
+    "sha256": "c38d402c5a3524b4f3eeac3a1f84b7f708207cdc7ad51b65bf034497d3720849"
   },
   "android": {
     "version": "1.18",
-    "archivo": "OPEN-SOURCE-PARIZ-app-1.18.apk",
+    "archivo": "OPEN-SOURCE-PARIZ-App-Android-1.18.apk",
     "bytes": 857588,
-    "sha256": "ff83081cc13f2cd0b25aeb9c510f5e8df33928857759e115a6beef62682d90a1"
+    "sha256": "7a09fcea45f50592a8f27564bc464fb9d1169e8865a8840ee9b969a66910b4bf"
   },
   "windows": {
     "version": "1.18.0",

@@ -5,6 +5,46 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
 
 ---
 
+## 1.19 — 8 de diciembre de 2026
+
+### Aplicación para Linux
+
+- **El programa de escritorio ahora también es para Linux**, con las mismas pantallas, el mismo
+  puente MQTT integrado y la misma versión que el de Windows.
+- Paquetes `.deb` para **Debian, Ubuntu y Kali Linux** (también Linux Mint y Raspberry Pi OS),
+  para PC de 64 bits (amd64) y para ARM de 64 bits (arm64: Raspberry Pi 4 y 5), **cargados en
+  `publicado/`** junto con la guía `INSTALAR-EN-LINUX.md`. Se comprimen al máximo (xz -9) para
+  entrar en el límite de 100 MB por archivo de GitHub.
+- `AppImage` (cualquier distribución, sin instalar), para las mismas dos arquitecturas: por su
+  tamaño queda en la compilación automática de GitHub (Actions).
+- Abre también si se lo ejecuta como administrador (root), como pasa en algunas instalaciones de
+  Kali Linux (no es lo recomendado).
+- **USB sin vueltas con el .deb:** instala una regla de udev para los chips de los nodos (CP210x,
+  CH340, CH9102, FTDI, ESP32-S3 y nRF52), así el usuario abre el puerto sin estar en el grupo
+  `dialout`. Con el AppImage, el programa explica cómo sumarse a ese grupo.
+- **Bandeja del sistema e inicio con el sistema** en los escritorios de Linux (archivo en
+  `~/.config/autostart`).
+- **El AppImage se actualiza solo** desde la página de versiones del repositorio (comprobando la
+  huella SHA-256); con el `.deb` avisa y lleva a la página.
+- En Ubuntu 23.10 o más nuevo, donde AppArmor no deja crear el aislamiento de Chromium a los
+  programas sin instalar, el AppImage se abre igual (solo en ese caso y solo el AppImage).
+- El portal reconoce la aplicación de Linux: *Portal: 1.19 (Linux)*, textos de ayuda propios
+  (puertos `/dev/ttyUSB…`, grupo `dialout`, avisos del escritorio).
+
+### Instructivos
+
+- Nuevo **OPEN-SOURCE-PARIZ-Instructivo-App-Linux.pdf**: qué archivo bajar, instalación del
+  `.deb` y del AppImage, permisos del USB y del Bluetooth, bandeja, actualizaciones y solución de
+  problemas, con capturas del programa en Linux.
+
+### Pruebas
+
+- Nueva compilación automática **Aplicación de Linux** en GitHub (Ubuntu): arma los cuatro
+  archivos, prueba el programa sin instalar, instala y desinstala el `.deb`, abre el AppImage y
+  prueba la actualización del AppImage (`t_linux.js`).
+
+---
+
 ## 1.18 — 8 de diciembre de 2026
 
 ### Idiomas

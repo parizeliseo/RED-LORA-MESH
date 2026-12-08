@@ -1,31 +1,36 @@
 {
   "formato": 1,
   "proyecto": "OPEN SOURCE PARIZ",
-  "version": "1.18",
+  "version": "1.19",
   "fecha": "8 de diciembre de 2026",
   "notas": [
-    "Idiomas",
-    "Ortografía y nombres",
+    "Aplicación para Linux",
+    "Instructivos",
     "Pruebas"
   ],
   "portal": {
-    "version": "1.18",
+    "version": "1.19",
     "archivo": "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html",
-    "bytes": 2357853,
-    "sha256": "c38d402c5a3524b4f3eeac3a1f84b7f708207cdc7ad51b65bf034497d3720849"
+    "bytes": 2358989,
+    "sha256": "7d5f023a4f070528473b27daa2817795a0a1f65ddb002dec7170aa702646cb5f"
   },
   "android": {
-    "version": "1.18",
-    "archivo": "OPEN-SOURCE-PARIZ-App-Android-1.18.apk",
+    "version": "1.19",
+    "archivo": "OPEN-SOURCE-PARIZ-App-Android-1.19.apk",
     "bytes": 857588,
-    "sha256": "7a09fcea45f50592a8f27564bc464fb9d1169e8865a8840ee9b969a66910b4bf"
+    "sha256": "528974be46663052d7fe37c7dcf373c8c20ad6718833394b76e2b26c7145091c"
   },
   "windows": {
-    "version": "1.18.0",
+    "version": "1.19.0",
+    "pagina": "https://github.com/parizeliseo/RED-LORA-MESH#descargar-y-usar"
+  },
+  "linux": {
+    "version": "1.19.0",
     "pagina": "https://github.com/parizeliseo/RED-LORA-MESH#descargar-y-usar"
   },
   "minimos": {
     "android": "1.15",
-    "windows": "1.15.0"
+    "windows": "1.15.0",
+    "linux": "1.19.0"
   }
 }

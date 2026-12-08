@@ -24,7 +24,7 @@ const mayor = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < Math
    portal empiece a usar algo nuevo de la aplicación (una función de AndroidBridge o del
    programa de Windows que las versiones anteriores no tienen). 1.15 es la primera que se
    actualiza sola. */
-const MINIMOS = { android: "1.15", windows: "1.15.0" };
+const MINIMOS = { android: "1.15", windows: "1.15.0", linux: "1.19.0" };
 
 const portalVer = /PORTAL_VER = "([^"]+)"/.exec(leer("portal/src/app.js"))[1];
 const portalArchivo = join(PUB, "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html");
@@ -52,6 +52,9 @@ const datos = {
   /* El instalador de Windows pesa unos 90 MB: no va en el repositorio. Si hay una versión publicada
      (Releases) con el instalador, el programa la toma de ahí; si no, avisa y lleva a la página. */
   windows: { version: winVer, pagina: "https://github.com/parizeliseo/RED-LORA-MESH#descargar-y-usar" },
+  /* Linux: es el mismo programa que el de Windows (misma versión). El AppImage y el .deb pesan
+     unos 100 MB y tampoco van en el repositorio: el AppImage se actualiza solo desde Releases. */
+  linux: { version: winVer, pagina: "https://github.com/parizeliseo/RED-LORA-MESH#descargar-y-usar" },
   minimos: MINIMOS,
 };
 const txt = JSON.stringify(datos, null, 2) + "\n";
@@ -59,5 +62,5 @@ const destino = join(PUB, "actualizacion.json");
 if (process.argv.includes("--comprobar")) {
   const ahora = existsSync(destino) ? readFileSync(destino, "utf8") : "";
   if (ahora !== txt) { console.error("publicado/actualizacion.json no está al día. Corré: node herramientas/actualizacion.mjs"); process.exit(1); }
-  console.log("actualizacion.json al día: portal " + portalVer + (apk ? ", Android " + apk.version : "") + ", Windows " + winVer);
+  console.log("actualizacion.json al día: portal " + portalVer + (apk ? ", Android " + apk.version : "") + ", Windows y Linux " + winVer);
 } else { writeFileSync(destino, txt); console.log("Escrito publicado/actualizacion.json (portal " + portalVer + ")"); }

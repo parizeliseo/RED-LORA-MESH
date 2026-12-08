@@ -11,10 +11,12 @@
  *    Se usa la próxima vez que se abre el programa, o enseguida si se toca «Reiniciar ahora».
  *    Si el portal nuevo no arranca bien en 30 segundos, se vuelve al que trae el programa y esa
  *    versión no se vuelve a intentar.
- *  · Programa (la parte de Windows: ventana, bandeja, puente MQTT): si en la página de versiones
- *    publicadas del repositorio hay un instalador más nuevo con su huella, se descarga, se
- *    comprueba y se instala en silencio al tocar «Instalar» (el programa se cierra y vuelve a
- *    abrir). Si no hay instalador publicado, avisa y ofrece abrir la página para descargarlo.
+ *  · Programa (ventana, bandeja, puente MQTT): si en la página de versiones publicadas del
+ *    repositorio hay uno más nuevo con su huella, se descarga, se comprueba y se instala al tocar
+ *    «Instalar» (el programa se cierra y vuelve a abrir). En Windows es el instalador .exe, que
+ *    corre en silencio; en Linux, el AppImage nuevo reemplaza al que está en uso. Si no hay
+ *    archivo publicado (o en Linux se instaló el paquete .deb, que necesita permiso de
+ *    administrador), avisa y ofrece abrir la página para descargarlo.
  *
  * Solo se descarga de las direcciones del repositorio (siempre por HTTPS) y nunca se usa un archivo
  * cuya huella no coincida con la del aviso. Se puede apagar en Ajustes → Actualizaciones.
@@ -56,6 +58,9 @@ async function bajar(url, maximo, ms) {
  * @param o.urlAviso     (solo pruebas) otra dirección para el aviso
  */
 function crearActualizador(o) {
+  const linux = (o.plataforma || process.platform) === "linux";
+  const appImage = o.appImage === undefined ? process.env.APPIMAGE || "" : o.appImage; /* ruta del AppImage en uso (solo Linux) */
+  const arqAppImage = process.arch === "arm64" ? "arm64" : "x86_64"; /* como los nombra el armado: …-Linux-1.19.0-x86_64.AppImage */
   const dir = path.join(o.carpeta, "actualizacion");
   const urlAviso = o.urlAviso || BASE + "actualizacion.json";
   const baseArchivos = urlAviso.slice(0, urlAviso.lastIndexOf("/") + 1);
@@ -98,7 +103,7 @@ function crearActualizador(o) {
       const m = JSON.parse((await bajar(urlAviso + "?t=" + Date.now(), 256 * 1024, 20000)).toString("utf8"));
       if (m.formato !== 1 || !m.portal) throw new Error("aviso con un formato que este programa no conoce");
       estado.ultima = Date.now();
-      const minimo = (m.minimos && m.minimos.windows) || "0";
+      const minimo = (m.minimos && (linux ? m.minimos.linux || m.minimos.windows : m.minimos.windows)) || "0";
       /* portal */
       const p = m.portal, pref = o.pref();
       if (mayor(p.version, estado.portal.activo) && p.version !== pref.portalMalo) {
@@ -118,11 +123,11 @@ function crearActualizador(o) {
           o.log("actualización: portal " + p.version + " descargado y comprobado");
         }
       }
-      /* programa de Windows */
-      const w = m.windows || {};
+      /* programa de escritorio (Windows o Linux: es el mismo, con la misma versión) */
+      const w = (linux ? m.linux || m.windows : m.windows) || {};
       if (mayor(w.version, o.versionApp)) {
         estado.programa.nuevo = w.version; estado.programa.pagina = w.pagina || "https://github.com/" + REPO;
-        let inst = w.instalador && w.instalador.url ? w.instalador : null;
+        let inst = !linux && w.instalador && w.instalador.url ? w.instalador : null;
         if (!inst && urlVersion) inst = await buscarInstalador(urlVersion, w.version).catch(() => null);
         instActual = inst && /^[0-9a-f]{64}$/.test(inst.sha256 || "") ? inst : null;
         estado.programa.instalador = instActual ? { version: instActual.version || w.version, bytes: instActual.bytes } : null;
@@ -139,15 +144,18 @@ function crearActualizador(o) {
     const r = JSON.parse((await bajar(url, 512 * 1024, 20000)).toString("utf8"));
     const ver = String(r.tag_name || "").replace(/^v/i, "");
     if (!ver || mayor(minima, ver)) return null;
-    const a = (r.assets || []).find((x) => /-instalador\.exe$/i.test(x.name));
+    if (linux && !appImage) return null; /* instalado con el .deb: se actualiza descargando el paquete nuevo */
+    const busca = linux ? new RegExp("-Linux-[\\d.]+-" + arqAppImage + "\\.AppImage$", "i") : /-instalador\.exe$/i;
+    const a = (r.assets || []).find((x) => busca.test(x.name));
     const dig = a && /^sha256:([0-9a-f]{64})$/.exec(a.digest || "");
     if (!a || !dig) return null; /* sin huella publicada no se instala nada */
-    if (!/^https:\/\/github\.com\/parizeliseo\/RED-LORA-MESH\/releases\/download\//i.test(a.browser_download_url)) return null;
+    const local = /^http:\/\/127\.0\.0\.1[:/]/; /* solo las pruebas, con su repositorio de mentira en esta PC */
+    if (!/^https:\/\/github\.com\/parizeliseo\/RED-LORA-MESH\/releases\/download\//i.test(a.browser_download_url) && !(local.test(url) && local.test(a.browser_download_url))) return null;
     return { version: ver, url: a.browser_download_url, sha256: dig[1], bytes: a.size };
   }
   let rutaInstalador = null;
   async function bajarInstalador(inst) {
-    const nombre = "instalador-" + String(inst.version).replace(/[^\d.]/g, "") + ".exe", ruta = path.join(dir, nombre);
+    const nombre = "instalador-" + String(inst.version).replace(/[^\d.]/g, "") + (linux ? ".AppImage" : ".exe"), ruta = path.join(dir, nombre);
     try { if (sha256(fs.readFileSync(ruta)) === inst.sha256) { rutaInstalador = ruta; estado.programa.descargado = true; return; } } catch (e) { /* no está */ }
     const b = await bajar(inst.url, 400 * 1024 * 1024, 15 * 60000);
     if ((inst.bytes && b.length !== inst.bytes) || sha256(b) !== inst.sha256) throw new Error("el instalador descargado no coincide con su huella: se descartó");
@@ -160,6 +168,16 @@ function crearActualizador(o) {
     if (!rutaInstalador && instActual) await bajarInstalador(instActual);
     if (!rutaInstalador) return false;
     o.log("actualización: se instala " + rutaInstalador);
+    if (linux) {
+      /* el AppImage nuevo ocupa el lugar del que está en uso (se escribe al lado y se renombra) */
+      if (!appImage) return false;
+      const tmp = appImage + ".nuevo";
+      try { fs.copyFileSync(rutaInstalador, tmp); fs.chmodSync(tmp, 0o755); fs.renameSync(tmp, appImage); }
+      catch (e) { try { fs.unlinkSync(tmp); } catch (e2) { /* no quedó */ } o.log("actualización: no se pudo reemplazar el AppImage: " + e.message); estado.error = "No se pudo reemplazar " + path.basename(appImage) + " (" + e.code + "): descargá el nuevo desde la página."; avisar(); return false; }
+      spawn(appImage, [], { detached: true, stdio: "ignore" }).unref();
+      setTimeout(salir, 500);
+      return true;
+    }
     spawn(rutaInstalador, ["/S", "--force-run"], { detached: true, stdio: "ignore" }).unref();
     setTimeout(salir, 500);
     return true;

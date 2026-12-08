@@ -1,6 +1,6 @@
 "use strict";
 /*
- * OPEN SOURCE PARIZ para Windows.
+ * OPEN SOURCE PARIZ para Windows y Linux (el mismo programa, armado para cada sistema).
  *
  * Es el mismo portal, pero como programa propio: su ventana, su ícono en el menú Inicio y en la
  * barra de tareas, y su lugar en la bandeja del sistema para seguir recibiendo mensajes con la
@@ -27,6 +27,27 @@ const PORTAL = path.join(RAIZ, "app", "index.html");
 const ICONO = path.join(RAIZ, "build", process.platform === "win32" ? "icon.ico" : "icon.png");
 const ICONO_BANDEJA = path.join(RAIZ, "build", process.platform === "win32" ? "tray.ico" : "tray.png");
 const ICONO_AVISO = path.join(RAIZ, "build", "icon.png"); /* los avisos de Windows se ven mejor con PNG */
+
+const LINUX = process.platform === "linux";
+const SO = LINUX ? "Linux" : "Windows";
+
+/* Inicio con el sistema. En Windows lo maneja Electron; en Linux se usa el estándar de los
+   escritorios (GNOME, KDE, XFCE, Cinnamon…): un archivo .desktop en ~/.config/autostart. */
+const AUTOARRANQUE = () => path.join(app.getPath("appData"), "autostart", "open-source-pariz.desktop");
+function iniciaConSistema() {
+  if (!LINUX) return app.getLoginItemSettings().openAtLogin;
+  try { return fs.existsSync(AUTOARRANQUE()); } catch (e) { return false; }
+}
+function ponerInicioConSistema(si) {
+  if (!LINUX) return app.setLoginItemSettings({ openAtLogin: si, args: ["--oculta"] });
+  try {
+    if (!si) { fs.rmSync(AUTOARRANQUE(), { force: true }); return; }
+    const exe = process.env.APPIMAGE || process.execPath; /* el AppImage, o el programa instalado con el .deb */
+    fs.mkdirSync(path.dirname(AUTOARRANQUE()), { recursive: true });
+    fs.writeFileSync(AUTOARRANQUE(), ["[Desktop Entry]", "Type=Application", "Name=" + NOMBRE, "Comment=Sistema LoRa Mesh (en la bandeja)",
+      "Exec=\"" + exe.replace(/"/g, '\\"') + "\" --oculta", "Icon=open-source-pariz", "Terminal=false", "X-GNOME-Autostart-enabled=true", ""].join("\n"));
+  } catch (e) { log("inicio con el sistema: " + e.message); }
+}
 
 /* ── una sola copia abierta: si se abre otra, se muestra la que ya estaba ── */
 if (!app.requestSingleInstanceLock()) { app.quit(); }
@@ -302,7 +323,7 @@ function actualizarBandeja() {
       ...e.conexiones.slice(0, 6).map((x) => ({ label: "   " + (marca[x.mqtt] || "•") + " " + servTxt(x) + " — " +
         (x.mqtt === "conectado" ? "hace " + hace(x.desde) + " · ↓" + x.recibidos + " ↑" + x.enviados + " mensajes" : x.mqtt === "rechazado" ? verTxt(x.motivo) : "esperando al servidor…"), enabled: false })),
       ...(e.errores[0] && ahora - e.errores[0].t < 600000 && !e.conectados ? [{ label: "   Último problema: " + verTxt(e.errores[0].texto).slice(0, 90), enabled: false }] : [])];
-  const inicio = process.platform === "win32" ? app.getLoginItemSettings().openAtLogin : false;
+  const inicio = process.platform === "win32" || LINUX ? iniciaConSistema() : false;
   const plantilla = [
     { label: "Abrir " + NOMBRE, click: mostrar },
     { type: "separator" },
@@ -312,7 +333,7 @@ function actualizarBandeja() {
     ...lineas,
     { label: "Ver el estado del puente…", click: () => { mostrar(); aPortal("puente-panel"); } },
     { type: "separator" },
-    { label: "Iniciar con Windows (en la bandeja)", type: "checkbox", checked: inicio, visible: process.platform === "win32", click: (i) => { app.setLoginItemSettings({ openAtLogin: i.checked, args: ["--oculta"] }); } },
+    { label: LINUX ? "Iniciar con el sistema (en la bandeja)" : "Iniciar con Windows (en la bandeja)", type: "checkbox", checked: inicio, visible: process.platform === "win32" || LINUX, click: (i) => ponerInicioConSistema(i.checked) },
     { label: "Cerrar la ventana la deja en la bandeja", type: "checkbox", checked: pref.aBandeja, click: (i) => { pref.aBandeja = i.checked; guardarPref(); } },
     { type: "separator" },
     { label: "Salir", click: salir },
@@ -386,7 +407,7 @@ async function guardarRegistro() {
 function acercaDe() {
   dialog.showMessageBox(ventana, {
     type: "info", title: "Acerca de " + NOMBRE, message: NOMBRE + " " + app.getVersion(),
-    detail: "Sistema LoRa Mesh para Windows.\nMensajes, mapa, topología, telemetría y libro de guardia por USB, Bluetooth o red, sin Internet.\n\nPublicado bajo licencia GPL-3.0.\nhttps://github.com/parizeliseo/RED-LORA-MESH\n\nNo reemplaza a los servicios de emergencia.",
+    detail: "Sistema LoRa Mesh para " + SO + ".\nMensajes, mapa, topología, telemetría y libro de guardia por USB, Bluetooth o red, sin Internet.\n\nPublicado bajo licencia GPL-3.0.\nhttps://github.com/parizeliseo/RED-LORA-MESH\n\nNo reemplaza a los servicios de emergencia.",
     buttons: ["Cerrar"], noLink: true,
   });
 }

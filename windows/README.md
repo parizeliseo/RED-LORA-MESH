@@ -1,6 +1,6 @@
 # Aplicación para Windows
 
-El portal como **programa propio para Windows 10 y 11 (64 bits)**: su ventana, su ícono en el
+El portal como **programa propio para Windows 10 y 11 (64 bits)** y para **Linux** (ver más abajo): su ventana, su ícono en el
 menú Inicio y en la barra de tareas, y su lugar en la bandeja del sistema para seguir recibiendo
 mensajes con la ventana cerrada. Es el mismo portal, con todas sus funciones, armado con
 [Electron](https://www.electronjs.org/).
@@ -28,6 +28,22 @@ prueba, lo instala y lo desinstala**, y si todo da bien lo deja para descargar: 
 
 El programa **no está firmado** con un certificado comercial: Windows muestra *«Windows protegió
 su PC»*. Se sigue con **Más información → Ejecutar de todas formas**.
+
+## Linux
+
+La misma carpeta arma también la **versión para Linux** (desde la 1.19), con `npm run dist:linux`:
+
+- `OPEN-SOURCE-PARIZ-Linux-<versión>-amd64.deb` y `…-arm64.deb` — Ubuntu, Linux Mint, Debian,
+  Raspberry Pi OS. Instala en `/opt/OPEN SOURCE PARIZ`, el comando `open-source-pariz` y una regla
+  de udev (`/etc/udev/rules.d/60-open-source-pariz.rules`) para abrir el puerto USB del nodo sin
+  estar en el grupo `dialout`.
+- `OPEN-SOURCE-PARIZ-Linux-<versión>-x86_64.AppImage` y `…-arm64.AppImage` — cualquier
+  distribución, sin instalar. Se actualiza solo desde *Releases*.
+
+Lo arma y lo prueba GitHub en Ubuntu (*Actions* → *Aplicación de Linux* → **Artifacts**). En
+Linux el ejecutable real es `open-source-pariz.bin` y `open-source-pariz` es un lanzador corto
+(ver `build/afterPack.js`): solo si es el AppImage y AppArmor no deja crear el aislamiento de
+Chromium (Ubuntu 23.10 o más nuevo) lo abre con `--no-sandbox`.
 
 ## Cómo está hecho
 

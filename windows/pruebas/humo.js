@@ -1,6 +1,6 @@
 /*
  * Prueba de humo del programa ya armado: lo abre, entra a la ventana y revisa que todo responda.
- * Está pensada para correr en Windows (la corre GitHub en cada cambio), pero también anda en Linux.
+ * La corre GitHub en cada cambio, en Windows y en Linux.
  *
  *   node pruebas/humo.js [ruta-al-ejecutable]
  *
@@ -55,7 +55,8 @@ const wsCon = (url, origen) => new Promise((res) => {
     version: (document.body.innerText.match(/Portal:\s*[\d.]+[^\n]*/) || [""])[0].replace(/\s+/g, " "),
     puente: !!(window.__mesh && window.__mesh.bridge && window.__mesh.bridge.up),
   }));
-  chequeo("el portal reconoce la aplicación de Windows", r.escritorio && r.red && /Windows/.test(r.version), r.version);
+  const so = process.platform === "linux" ? "Linux" : "Windows";
+  chequeo("el portal reconoce la aplicación de " + so, r.escritorio && r.red && new RegExp("\\(" + so + "\\)").test(r.version), r.version);
   chequeo("USB y Bluetooth disponibles", r.serie && r.bluetooth);
   const info = await pg.evaluate(() => window.__escritorio.version());
   chequeo("datos del programa", !!info.version, info.version + " · Electron " + info.electron + " · " + info.sistema);

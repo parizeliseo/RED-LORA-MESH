@@ -1,9 +1,12 @@
 {
   "name": "open-source-pariz-escritorio",
   "productName": "OPEN SOURCE PARIZ",
-  "version": "1.18.0",
-  "description": "Sistema LoRa Mesh para Windows: mensajes, mapa, topología, telemetría y guardia, por USB, Bluetooth o red, sin depender del navegador.",
-  "author": "Ramón Eliseo Pariz",
+  "version": "1.19.0",
+  "description": "Sistema LoRa Mesh para Windows y Linux: mensajes, mapa, topología, telemetría y guardia, por USB, Bluetooth o red, sin depender del navegador.",
+  "author": {
+    "name": "Ramón Eliseo Pariz",
+    "email": "parizeliseo@users.noreply.github.com"
+  },
   "license": "GPL-3.0-or-later",
   "homepage": "https://github.com/parizeliseo/RED-LORA-MESH",
   "main": "src/main.js",
@@ -11,7 +14,8 @@
   "scripts": {
     "start": "electron .",
     "portal": "node build/portal.mjs",
-    "dist": "node build/portal.mjs && node build/construir.js"
+    "dist": "node build/portal.mjs && node build/construir.js",
+    "dist:linux": "node build/portal.mjs && node build/construir.js linux"
   },
   "devDependencies": {
     "electron": "^45.3.0",
@@ -40,7 +44,8 @@
       "build/estado-*.png",
       "build/tray-*.png",
       "package.json",
-      "LICENSE"
+      "LICENSE",
+      "build/icon-1024.png"
     ],
     "extraResources": [
       {
@@ -106,11 +111,59 @@
       "artifactName": "OPEN-SOURCE-PARIZ-Windows-${version}-instalador.${ext}"
     },
     "compression": "maximum",
-    "publish": null
+    "publish": null,
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon-1024.png",
+      "category": "Network",
+      "synopsis": "Sistema LoRa Mesh: mensajes, mapa y guardia por USB, Bluetooth o red",
+      "description": "OPEN SOURCE PARIZ maneja nodos LoRa Mesh y MeshCore por USB, Bluetooth o red: mensajes, mapa, topología, telemetría, libro de guardia y puente MQTT incluido. Funciona sin Internet.",
+      "maintainer": "Ramón Eliseo Pariz <parizeliseo@users.noreply.github.com>",
+      "vendor": "Ramón Eliseo Pariz",
+      "executableName": "open-source-pariz",
+      "desktop": {
+        "entry": {
+          "Name": "OPEN SOURCE PARIZ",
+          "GenericName": "Sistema LoRa Mesh",
+          "Comment": "Mensajes, mapa y guardia por la red LoRa Mesh",
+          "Keywords": "LoRa;Mesh;MeshCore;radio;mensajes;mapa;"
+        }
+      },
+      "artifactName": "OPEN-SOURCE-PARIZ-Linux-${version}-${arch}.${ext}",
+      "syncDesktopName": true
+    },
+    "deb": {
+      "afterInstall": "build/linux/despues-de-instalar.sh",
+      "afterRemove": "build/linux/despues-de-quitar.sh",
+      "recommends": [
+        "libayatana-appindicator3-1"
+      ],
+      "priority": "optional",
+      "packageCategory": "net"
+    },
+    "appImage": {
+      "artifactName": "OPEN-SOURCE-PARIZ-Linux-${version}-${arch}.${ext}"
+    }
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/parizeliseo/RED-LORA-MESH.git",
     "directory": "windows"
-  }
+  },
+  "desktopName": "open-source-pariz.desktop"
 }

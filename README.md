@@ -2,18 +2,22 @@
 
 [![Compilar el portal](https://github.com/parizeliseo/RED-LORA-MESH/actions/workflows/compilar-portal.yml/badge.svg)](https://github.com/parizeliseo/RED-LORA-MESH/actions/workflows/compilar-portal.yml)
 [![Aplicación de Windows](https://github.com/parizeliseo/RED-LORA-MESH/actions/workflows/windows.yml/badge.svg)](https://github.com/parizeliseo/RED-LORA-MESH/actions/workflows/windows.yml)
+[![Aplicación de Linux](https://github.com/parizeliseo/RED-LORA-MESH/actions/workflows/linux.yml/badge.svg)](https://github.com/parizeliseo/RED-LORA-MESH/actions/workflows/linux.yml)
 [![Puente MQTT (Python)](https://github.com/parizeliseo/RED-LORA-MESH/actions/workflows/python.yml/badge.svg)](https://github.com/parizeliseo/RED-LORA-MESH/actions/workflows/python.yml)
 
 Sistema de comunicaciones por radio **LoRa Mesh** para uso en terreno, sin depender de internet
-ni de ningún servidor propio. Consta de tres piezas que hacen lo mismo:
+ni de ningún servidor propio. Consta de cuatro piezas que hacen lo mismo:
 
 - **El portal**: un único archivo HTML que se abre en el navegador de una computadora.
 - **La aplicación para Windows**: el mismo portal como programa propio, con el puente MQTT
   incluido, avisos de Windows y lugar en la bandeja del sistema. Ver [`windows/`](windows/).
+- **La aplicación para Linux** (desde la 1.19): el mismo programa de escritorio, como paquete
+  `.deb` (Ubuntu, Linux Mint, Debian, Raspberry Pi OS) y como `AppImage` (cualquier distribución),
+  para PC de 64 bits y para ARM de 64 bits (Raspberry Pi 4 y 5).
 - **La aplicación Android**: el mismo portal como app, que se conecta al nodo por Bluetooth,
   cable USB-OTG o WiFi.
 
-Los tres manejan un módulo de radio LoRa Mesh (probado con **Heltec V3**, firmware 2.8.x).
+Todos manejan un módulo de radio LoRa Mesh (probado con **Heltec V3**, firmware 2.8.x).
 Desde la versión 1.17 también manejan nodos **[MeshCore](https://meshcore.co.uk/)** (firmware
 *Companion Radio*, por USB o Bluetooth): se elige el **ecosistema de trabajo** (LoRa Mesh,
 MeshCore o los dos) y, con los dos, un **puente** pasa los mensajes entre un canal de cada red.
@@ -31,11 +35,15 @@ Todo lo listo para usar está en [`publicado/`](publicado/):
 | Archivo | Qué es |
 |---|---|
 | [`OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html`](publicado/OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html) | El portal para PC. Un solo archivo: se abre con doble clic. |
-| [`OPEN-SOURCE-PARIZ-App-Android-1.18.apk`](publicado/OPEN-SOURCE-PARIZ-App-Android-1.18.apk) | La aplicación Android (7.0 o más nuevo). |
+| [`OPEN-SOURCE-PARIZ-App-Android-1.19.apk`](publicado/OPEN-SOURCE-PARIZ-App-Android-1.19.apk) | La aplicación Android (7.0 o más nuevo). |
+| [`OPEN-SOURCE-PARIZ-Linux-1.19.0-amd64.deb`](publicado/OPEN-SOURCE-PARIZ-Linux-1.19.0-amd64.deb) | La aplicación para Linux en PC de 64 bits: Debian, Ubuntu, Kali Linux, Linux Mint. |
+| [`OPEN-SOURCE-PARIZ-Linux-1.19.0-arm64.deb`](publicado/OPEN-SOURCE-PARIZ-Linux-1.19.0-arm64.deb) | La aplicación para Linux en ARM de 64 bits: Raspberry Pi 4 y 5 (Raspberry Pi OS, Kali, Ubuntu). |
+| [`INSTALAR-EN-LINUX.md`](publicado/INSTALAR-EN-LINUX.md) | Cómo instalarla en **Debian, Ubuntu y Kali Linux**, paso a paso con los comandos. |
 | [`actualizacion.json`](publicado/actualizacion.json) | El aviso que consultan las aplicaciones y el portal para actualizarse solos. |
 | [`OPEN-SOURCE-PARIZ-Instructivo-del-Portal.pdf`](publicado/OPEN-SOURCE-PARIZ-Instructivo-del-Portal.pdf) | Instructivo completo del portal, con capturas. |
 | [`OPEN-SOURCE-PARIZ-Instructivo-App-Android.pdf`](publicado/OPEN-SOURCE-PARIZ-Instructivo-App-Android.pdf) | Instructivo completo de la aplicación. |
 | [`OPEN-SOURCE-PARIZ-Instructivo-App-Windows.pdf`](publicado/OPEN-SOURCE-PARIZ-Instructivo-App-Windows.pdf) | Instructivo completo de la aplicación para Windows: instalación y uso, paso a paso. |
+| [`OPEN-SOURCE-PARIZ-Instructivo-App-Linux.pdf`](publicado/OPEN-SOURCE-PARIZ-Instructivo-App-Linux.pdf) | Instructivo completo de la aplicación para Linux: qué archivo bajar, instalación, permisos del USB y uso. |
 
 **En la computadora:** descargá el `.html`, abrilo con **Chrome, Edge, Brave u Opera**
 y conectá el nodo. Para conectarte **por red (WiFi o LAN)** sirve cualquier navegador,
@@ -56,6 +64,21 @@ Para publicar una versión: copiar los archivos nuevos en `publicado/` y correr
 para guardarlo en el repositorio. Lo arma y lo prueba GitHub en una computadora con Windows en
 cada cambio: pestaña **Actions** → *Aplicación de Windows* → la última ejecución en verde →
 **Artifacts**. Detalles en [`windows/README.md`](windows/README.md).
+
+**Aplicación para Linux (Debian, Ubuntu, Kali Linux):** los dos `.deb` están en `publicado/`
+(comprimidos al máximo para entrar en el límite de 100 MB por archivo de GitHub). Instalación:
+[`publicado/INSTALAR-EN-LINUX.md`](publicado/INSTALAR-EN-LINUX.md), en resumen:
+
+```bash
+wget https://github.com/parizeliseo/RED-LORA-MESH/raw/main/publicado/OPEN-SOURCE-PARIZ-Linux-1.19.0-amd64.deb
+sudo apt install ./OPEN-SOURCE-PARIZ-Linux-1.19.0-amd64.deb
+```
+
+El `.deb` instala además una regla de udev para que el usuario pueda abrir el puerto USB del nodo
+sin estar en el grupo `dialout`. La versión `AppImage` (cualquier distribución, sin instalar)
+pesa más de 100 MB y no entra en el repositorio: la arma y la prueba GitHub en cada cambio
+(pestaña **Actions** → *Aplicación de Linux* → **Artifacts**); si se publica en *Releases* con el
+nombre `OPEN-SOURCE-PARIZ-Linux-<versión>-x86_64.AppImage` (o `-arm64.AppImage`), se actualiza sola.
 
 **En el celular:** descargá el `.apk`, abrilo desde *Archivos* y permití la instalación desde
 esta fuente. No está en Google Play.

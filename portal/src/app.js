@@ -19,10 +19,11 @@ import qrcode from "qrcode-generator";
 import jsQR from "jsqr";
 import { MeshCore, abrirSerie, abrirBLE, bytesTexto, PUBLICO, TIPOS } from "./meshcore.js";
 import { iniciarIdioma, ponerIdioma, IDIOMAS, tr, locale, avance, idiomaActual } from "./i18n.js";
-const PORTAL_VER = "1.18", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
+const PORTAL_VER = "1.19", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
 const IS_APP = typeof window !== "undefined" && !!window.AndroidBridge; /* app de Android: Bluetooth, USB, archivos e impresión los da el teléfono */
 const IS_DESK = typeof window !== "undefined" && !!window.__escritorio; /* aplicación de Windows: red, puente MQTT, avisos e impresión los da el programa */
 const ESC = () => (IS_DESK ? window.__escritorio : null);
+const DESK_LINUX = IS_DESK && /linux/i.test(String(window.__escritorio.plataforma || "")); /* el mismo programa de escritorio, armado para Linux */
 import ES_OFFICIAL from "./es_official.json";
 import ES_FIELDS from "./es_fields.json";
 
@@ -884,7 +885,7 @@ function openConnDialog(tab0) {
       : [bloqueRedes, ...manual, el("div", { class: "rowbtn chips" }, busy ? detener : btnEscritas, busy ? el("span") : btnPuertos), ...salida];
     scanBox.replaceChildren(el("div", { class: "blkh" }, "Buscar el nodo en la red"),
       el("small", { class: "muted" }, IS_DESK && nn && nn.redes
-        ? "El programa toma la red a la que está conectada esta PC y prueba cada dirección de verdad. Después lee la tabla de vecinos de Windows y marca las placas con chip ESP32 (el de la Heltec V3): son las candidatas a ser el nodo."
+        ? (DESK_LINUX ? "El programa toma la red a la que está conectada esta PC y prueba cada dirección de verdad. Después lee la tabla de vecinos de Linux y marca las placas con chip ESP32 (el de la Heltec V3): son las candidatas a ser el nodo." : "El programa toma la red a la que está conectada esta PC y prueba cada dirección de verdad. Después lee la tabla de vecinos de Windows y marca las placas con chip ESP32 (el de la Heltec V3): son las candidatas a ser el nodo.")
         : "El portal recorre las direcciones de la red en dos pasadas: primero ve cuáles responden y después confirma cuáles son nodos. Tarda unos segundos. Un navegador no puede hacer un escaneo de puertos completo: solo detecta nodos con la interfaz web (HTTP/HTTPS) activa."),
       ...cuerpo.filter(Boolean));
   };
@@ -1484,7 +1485,7 @@ function renderSide() {
     el("div", { class: "stats" },
       el("div", {}, icon(IC.chip), "Firmware: ", el("b", {}, (S.meta && S.meta.firmwareVersion) || "—")),
       S.metaObj && S.metaObj.hwModel ? el("div", {}, icon(IC.usb), "Hardware: ", el("b", {}, String(S.metaObj.hwModel))) : null,
-      el("div", { title: "Versión de este archivo del portal" }, icon(IC.chip), "Portal: ", el("b", {}, PORTAL_VER + (IS_APP ? " (app)" : IS_DESK ? " (Windows)" : "")), el("small", { class: "muted" }, " · " + PORTAL_BUILD))))); 
+      el("div", { title: "Versión de este archivo del portal" }, icon(IC.chip), "Portal: ", el("b", {}, PORTAL_VER + (IS_APP ? " (app)" : IS_DESK ? (DESK_LINUX ? " (Linux)" : " (Windows)") : "")), el("small", { class: "muted" }, " · " + PORTAL_BUILD))))); 
   // Tema
   const curTh = document.documentElement.dataset.theme || "dark";
   side.append(blk("apariencia", "Apariencia", "",
@@ -1523,7 +1524,7 @@ function ladoMeshCore(side) {
       el("div", {}, icon(IC.chip), "Firmware: ", el("b", {}, (s.info && s.info.version) || "—")),
       el("button", { class: "potfila", onclick: () => setView("antena") }, el("span", {}, "Potencia TX: ", el("b", {}, y.tx + " dBm"), el("small", { class: "muted" }, " de " + y.txMax + " dBm")), el("span", { class: "potbar", "aria-hidden": "true" }, el("i", { style: "width:" + Math.max(3, Math.min(100, Math.round(100 * mW(y.tx) / mW(y.txMax || 22)))) + "%" })))) : null));
   const curTh = document.documentElement.dataset.theme || "dark";
-  side.append(blk("version", "Versión del software", "", el("div", { class: "stats" }, el("div", {}, icon(IC.chip), "Portal: ", el("b", {}, PORTAL_VER + (IS_APP ? " (app)" : IS_DESK ? " (Windows)" : "")), el("small", { class: "muted" }, " · " + PORTAL_BUILD)))));
+  side.append(blk("version", "Versión del software", "", el("div", { class: "stats" }, el("div", {}, icon(IC.chip), "Portal: ", el("b", {}, PORTAL_VER + (IS_APP ? " (app)" : IS_DESK ? (DESK_LINUX ? " (Linux)" : " (Windows)") : "")), el("small", { class: "muted" }, " · " + PORTAL_BUILD)))));
   side.append(blk("apariencia", "Apariencia", "", el("div", { class: "seg" },
     el("button", { class: curTh === "light" ? "on" : "", onclick: () => setTheme("light") }, icon(IC.sun), "Claro"),
     el("button", { class: curTh === "dark" ? "on" : "", onclick: () => setTheme("dark") }, icon(IC.moon), "Oscuro"),
@@ -1667,7 +1668,7 @@ function viewAct(body) {
       bannerAct() || el("div", { class: "card" }, e.buscando ? "Buscando…" : e.error ? "⚠ La última búsqueda no se pudo completar: " + e.error : e.ultima ? "Está todo al día (última búsqueda: " + fDT(e.ultima) + ")." : "Todavía no se buscó en esta sesión."),
       secH("Versiones"),
       actRow("Portal", ACT.tipo === "web" ? "Este archivo." : "El que se está usando" + (p.incluido && p.activo !== p.incluido ? " (descargado; " + quien + " trae el " + p.incluido + ")" : "") + ".", el("b", {}, p.activo || PORTAL_VER)),
-      ACT.tipo !== "web" ? actRow(ACT.tipo === "android" ? "App de Android" : "Programa de Windows", "La parte que maneja Bluetooth, USB, avisos" + (ACT.tipo === "windows" ? ", la bandeja y el puente MQTT." : " y el teléfono."), el("b", {}, g.version || "")) : null,
+      ACT.tipo !== "web" ? actRow(ACT.tipo === "android" ? "App de Android" : DESK_LINUX ? "Programa de Linux" : "Programa de Windows", "La parte que maneja Bluetooth, USB, avisos" + (ACT.tipo === "windows" ? ", la bandeja y el puente MQTT." : " y el teléfono."), el("b", {}, g.version || "")) : null,
       secH("Búsqueda"),
       actRow("Buscar y descargar solas", ACT.tipo === "web" ? "Al abrir el portal con Internet se fija si hay una versión nueva y avisa." : "Al abrir y cada 6 horas, si hay Internet. Lo nuevo se descarga y se comprueba solo; el portal nuevo se usa al volver a abrir " + quien + (ACT.tipo === "android" ? " y la app nueva se instala cuando confirmás." : "."), sw(e.auto, (on) => ACT.auto(on))),
       actRow("Buscar ahora", e.ultima ? "Última búsqueda: " + fDT(e.ultima) + "." : "", el("button", { class: "btn ghost", disabled: !!e.buscando, onclick: () => ACT.buscar() }, e.buscando ? "Buscando…" : "Buscar ahora")),
@@ -1880,7 +1881,7 @@ function connectScreen() {
       serialOK && !btOK ? el("div", { class: "warn" }, "Bluetooth web no está disponible en este navegador. En Brave activá brave://flags/#brave-web-bluetooth-api y reiniciá; en Chrome o Edge ya viene activo.") : null,
       (serialOK || btOK) && !ctx ? el("div", { class: "warn" }, "La página no está en un contexto seguro. Abrila desde un servidor local: ejecutá “python -m http.server 8000” en la carpeta del archivo y entrá a http://localhost:8000") : null,
       el("ul", { class: "tips" },
-        el("li", {}, IS_DESK ? "USB: usá un cable de datos (muchos son solo de carga) y cerrá cualquier otro programa que use el puerto. Si al enchufar el nodo no aparece ningún puerto COM, a Windows le falta el controlador del chip USB: CP210x (Silicon Labs) para Heltec V3, o CH340 / CH9102 para otras placas." : IS_APP ? "USB: conectá el nodo con un adaptador OTG y un cable de datos (muchos son solo de carga). Android pregunta si abre esta app: tocá Aceptar." : "USB: cerrá cualquier otra app que use el puerto y usá un cable de datos (muchos son solo de carga)."),
+        el("li", {}, IS_DESK ? (DESK_LINUX ? "USB: usá un cable de datos (muchos son solo de carga) y cerrá cualquier otro programa que use el puerto. Si el nodo aparece (/dev/ttyUSB0 o /dev/ttyACM0) pero no se puede abrir, tu usuario tiene que estar en el grupo dialout: corré «sudo usermod -aG dialout $USER» y volvé a iniciar sesión." : "USB: usá un cable de datos (muchos son solo de carga) y cerrá cualquier otro programa que use el puerto. Si al enchufar el nodo no aparece ningún puerto COM, a Windows le falta el controlador del chip USB: CP210x (Silicon Labs) para Heltec V3, o CH340 / CH9102 para otras placas.") : IS_APP ? "USB: conectá el nodo con un adaptador OTG y un cable de datos (muchos son solo de carga). Android pregunta si abre esta app: tocá Aceptar." : "USB: cerrá cualquier otra app que use el puerto y usá un cable de datos (muchos son solo de carga)."),
         el("li", {}, "Bluetooth: activalo en el nodo y desconectalo de otros equipos; el PIN aparece en la pantalla del nodo."),
         el("li", {}, "Red: el nodo necesita el WiFi (o Ethernet) configurado; usá su dirección IP, y " + (IS_APP ? "el celular" : "la PC") + " tiene que estar en la misma red."),
         el("li", {}, "Todo funciona sin internet: nada se envía a ningún servidor.")),
@@ -4585,7 +4586,7 @@ async function copiaArmar() {
   const datos = {}; for (const k of copiaClaves()) datos[k] = localStorage.getItem(k);
   Object.assign(datos, await copiaGrandes());
   return { tipo: "copia-portal-lora-mesh", version: COPIA_VER, portal: PORTAL_VER, creada: new Date().toISOString(),
-    origen: IS_DESK ? "aplicación de Windows" : IS_APP ? "aplicación de Android" : "navegador", claves: Object.keys(datos).length, datos };
+    origen: IS_DESK ? (DESK_LINUX ? "aplicación de Linux" : "aplicación de Windows") : IS_APP ? "aplicación de Android" : "navegador", claves: Object.keys(datos).length, datos };
 }
 function copiaResumen(c) {
   let msgs = 0, nodos = 0;
@@ -4629,7 +4630,7 @@ function viewCopia(body) {
   const resumen = el("b", {}, "Contando lo guardado…"), detalle = el("small", {}, "Incluye servidores MQTT, conexiones guardadas, favoritos, libro de guardia, parámetros de emergencia, mensajes programados, sonidos, zonas del mapa y telemetría.");
   copiaArmar().then((c) => { const r = copiaResumen(c), tam = new Blob([JSON.stringify(c)]).size; resumen.textContent = r.msgs + " mensajes · " + r.nodos + " nodos"; detalle.textContent = r.claves + " grupos de ajustes · " + fmtKB(tam) + " en total. Incluye servidores MQTT, conexiones guardadas, favoritos, libro de guardia, parámetros de emergencia, mensajes programados, sonidos, zonas del mapa y telemetría."; }).catch(() => { resumen.textContent = "No se pudo contar lo guardado"; });
   const fin = el("input", { type: "file", accept: ".json,application/json", style: "display:none", onchange: (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) copiaRestaurar(f); } });
-  body.append(el("header", { class: "ph" }, el("div", {}, el("h2", {}, "Copia de seguridad del portal"), el("small", { class: "muted" }, "Para pasar todo lo que guardó el portal a otro navegador, a otra PC o a la aplicación de Windows."))),
+  body.append(el("header", { class: "ph" }, el("div", {}, el("h2", {}, "Copia de seguridad del portal"), el("small", { class: "muted" }, (DESK_LINUX ? "Para pasar todo lo que guardó el portal a otro navegador, a otra PC o a la aplicación de Linux." : "Para pasar todo lo que guardó el portal a otro navegador, a otra PC o a la aplicación de Windows.")))),
     el("div", { class: "form" },
       secH("Qué hay guardado en este equipo"),
       el("div", { class: "row" }, el("div", { class: "rl" }, resumen, detalle)),
@@ -4638,7 +4639,7 @@ function viewCopia(body) {
       secH("Restaurar"),
       actRow("Restaurar desde una copia", "Elegí el archivo .json. Reemplaza lo que hay guardado en este equipo; lo que está en el nodo no se toca.", el("button", { class: "btn ghost", onclick: () => fin.click() }, "Elegir archivo…")),
       fin,
-      el("div", { class: "row" }, el("div", { class: "rl" }, el("b", {}, "Pasar del navegador a la aplicación de Windows"), el("small", {}, "1) En el portal abierto en Chrome: Ajustes → Copia de seguridad del portal → Guardar copia. 2) En la aplicación: el mismo lugar → Restaurar desde una copia, y elegí ese archivo. Los mapas descargados para usar sin conexión no viajan en la copia: se vuelven a bajar desde el mapa."))),
+      el("div", { class: "row" }, el("div", { class: "rl" }, el("b", {}, DESK_LINUX ? "Pasar del navegador a la aplicación de Linux" : "Pasar del navegador a la aplicación de Windows"), el("small", {}, "1) En el portal abierto en Chrome: Ajustes → Copia de seguridad del portal → Guardar copia. 2) En la aplicación: el mismo lugar → Restaurar desde una copia, y elegí ese archivo. Los mapas descargados para usar sin conexión no viajan en la copia: se vuelven a bajar desde el mapa."))),
       el("div", { class: "row" }, el("div", { class: "rl" }, el("b", {}, "Qué no incluye"), el("small", {}, "Los mosaicos de mapa ya descargados, y la configuración que vive en el propio nodo (radio, canales, módulos): para esa está Administración y respaldo.")))));
 }
 window.__copia = { copiaArmar, copiaResumen, copiaRestaurar };
@@ -4701,7 +4702,7 @@ function viewSound(body) {
       actRow("Sonidos activados", "Interruptor general: si está apagado no suena nada.", sw(c.on, (v) => sndSave({ on: v }))),
       actRow("Volumen", "Aplica a todos los tonos.", [vol, vo]),
       actRow("Silencio nocturno", "No suena nada en el horario elegido (los botones “Probar” siempre suenan).", [sw(q.on, (v) => sndSave({ quiet: { ...sndCfg().quiet, on: v } })), el("span", { class: "unit" }, "de"), qf, el("span", { class: "unit" }, "a"), qt]),
-      secH(IS_APP ? "Avisos del celular" : IS_DESK ? "Avisos de Windows" : "Avisos del sistema", IS_DESK ? "Con la aplicación minimizada, en la bandeja del sistema o detrás de otras ventanas, los mensajes llegan como avisos de Windows; al tocarlos se abre la conversación. Las alertas de emergencia quedan en pantalla hasta que las atiendas y hacen parpadear el ícono en la barra de tareas." : IS_APP ? "Con la app en segundo plano o la pantalla apagada, los mensajes llegan como avisos de Android; al tocarlos se abre la conversación. Las alertas de emergencia usan el sonido de alarma." : "Con el portal minimizado o en otra pestaña, los mensajes aparecen como avisos de Windows / del navegador."),
+      secH(IS_APP ? "Avisos del celular" : IS_DESK ? (DESK_LINUX ? "Avisos del escritorio" : "Avisos de Windows") : "Avisos del sistema", IS_DESK ? (DESK_LINUX ? "Con la aplicación minimizada, en la bandeja del sistema o detrás de otras ventanas, los mensajes llegan como avisos del escritorio; al tocarlos se abre la conversación. Las alertas de emergencia quedan en pantalla hasta que las atiendas." : "Con la aplicación minimizada, en la bandeja del sistema o detrás de otras ventanas, los mensajes llegan como avisos de Windows; al tocarlos se abre la conversación. Las alertas de emergencia quedan en pantalla hasta que las atiendas y hacen parpadear el ícono en la barra de tareas.") : IS_APP ? "Con la app en segundo plano o la pantalla apagada, los mensajes llegan como avisos de Android; al tocarlos se abre la conversación. Las alertas de emergencia usan el sonido de alarma." : "Con el portal minimizado o en otra pestaña, los mensajes aparecen como avisos de Windows / del navegador."),
       actRow("Mostrar avisos de mensajes", "Directos, favoritos y alertas. Las alertas de emergencia se avisan siempre.", sw(notifCfg().on, (v) => notifSave({ on: v }))),
       actRow("Incluir mensajes de canales", "Si está apagado solo avisan los directos, los favoritos y las alertas. Los canales silenciados más abajo tampoco avisan.", sw(notifCfg().ch, (v) => notifSave({ ch: v }))),
       !IS_APP && !IS_DESK ? actRow("Permiso del navegador", typeof Notification === "undefined" ? "Este navegador no permite avisos." : Notification.permission === "granted" ? "Concedido ✓" : Notification.permission === "denied" ? "Bloqueado: habilitalo desde el candado de la barra de direcciones." : "Hace falta dar permiso una vez.", typeof Notification !== "undefined" && Notification.permission === "default" ? btn("Permitir avisos", () => Notification.requestPermission().then(() => renderMain()), "") : null) : null,

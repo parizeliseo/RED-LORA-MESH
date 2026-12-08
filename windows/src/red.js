@@ -8,14 +8,14 @@
  *
  *   probe(host, puerto, ms)          -> { ok: true } | { ok: false, err: "timeout" | "red" }
  *   http(url, método, cuerpo, ms)    -> { status, body: Uint8Array }  o error con .kind
- *   redes()                          -> redes IPv4 de esta PC con el rango a revisar (solo Windows)
- *   vecinos()                        -> tabla ARP: IP, MAC y fabricante de la placa (solo Windows)
+ *   redes()                          -> redes IPv4 de esta PC con el rango a revisar
+ *   vecinos()                        -> tabla ARP: IP, MAC y fabricante de la placa (Windows: arp -a; Linux: /proc/net/arp)
  */
 const net = require("net");
 const http = require("http");
 const https = require("https");
 const os = require("os");
-const AGENTE = "OPEN-SOURCE-PARIZ/" + (() => { try { return require("../package.json").version; } catch (e) { return "?"; } })() + " (Windows; +https://github.com/parizeliseo/RED-LORA-MESH)";
+const AGENTE = "OPEN-SOURCE-PARIZ/" + (() => { try { return require("../package.json").version; } catch (e) { return "?"; } })() + " (" + (process.platform === "linux" ? "Linux" : "Windows") + "; +https://github.com/parizeliseo/RED-LORA-MESH)";
 const fs = require("fs");
 const dgram = require("dgram");
 const { execFile } = require("child_process");
@@ -80,7 +80,7 @@ function pedir(url, metodo, cuerpo, ms) {
 const VIRTUAL = /virtualbox|vbox|vmware|vmnet|vethernet|hyper-v|default switch|wsl|docker|podman|tailscale|zerotier|hamachi|wireguard|nordlynx|openvpn|tap-|\btun|utun|npcap|loopback|bluetooth|radmin|virbr|veth|br-[0-9a-f]|anyconnect|fortinet|globalprotect|pangp/i;
 /* …y por la placa de red virtual que inventan (VirtualBox, VMware, Hyper-V, Parallels, QEMU, Docker) */
 const MAC_VIRTUAL = /^(0a:00:27|08:00:27|00:50:56|00:0c:29|00:05:69|00:1c:14|00:15:5d|00:1c:42|52:54:00|02:42:)/i;
-const tipoDe = (nombre) => (/wi-?fi|wlan|wireless|inal[aá]mbric|^wl/i.test(nombre) ? "WiFi" : /ethernet|^eth|^en[op]?\d|^en\d|lan|área local|area local|cable/i.test(nombre) ? "Cable" : "Red");
+const tipoDe = (nombre) => (/wi-?fi|wlan|wireless|inal[aá]mbric|^wl/i.test(nombre) ? "WiFi" : /ethernet|^eth|^en[ops]?\d|^en\d|lan|área local|area local|cable/i.test(nombre) ? "Cable" : "Red");
 const aNum = (ip) => ip.split(".").reduce((a, n) => a * 256 + (+n), 0);
 const aIp = (n) => [24, 16, 8, 0].map((s) => Math.floor(n / 2 ** s) % 256).join(".");
 

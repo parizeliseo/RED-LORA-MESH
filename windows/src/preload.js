@@ -156,8 +156,8 @@ ipcRenderer.on("elegir:puerto", (_e, id, puertos) => {
   if (!selPuerto || selPuerto.id !== id || !abierto) {
     selPuerto = selector({
       id, titulo: "Elegí el puerto USB del nodo", etiquetaOk: "Conectar",
-      subtitulo: "Son los puertos serie que Windows ve en este momento. Si enchufás el nodo ahora, aparece solo.",
-      vacio: "No aparece ningún puerto. Revisá que el cable sea de datos (muchos son solo de carga). Si Windows no muestra ningún puerto COM al enchufar el nodo, falta el controlador del chip USB: CP210x (Silicon Labs) para Heltec V3, o CH340 / CH9102 para otras placas.",
+      subtitulo: process.platform === "linux" ? "Son los puertos serie que Linux ve en este momento (/dev/ttyUSB… o /dev/ttyACM…). Si enchufás el nodo ahora, aparece solo." : "Son los puertos serie que Windows ve en este momento. Si enchufás el nodo ahora, aparece solo.",
+      vacio: process.platform === "linux" ? "No aparece ningún puerto. Revisá que el cable sea de datos (muchos son solo de carga). Si aparece pero no se puede abrir, tu usuario tiene que estar en el grupo dialout: corré «sudo usermod -aG dialout $USER» y volvé a iniciar sesión." : "No aparece ningún puerto. Revisá que el cable sea de datos (muchos son solo de carga). Si Windows no muestra ningún puerto COM al enchufar el nodo, falta el controlador del chip USB: CP210x (Silicon Labs) para Heltec V3, o CH340 / CH9102 para otras placas.",
     });
   }
   selPuerto.pintar(items);

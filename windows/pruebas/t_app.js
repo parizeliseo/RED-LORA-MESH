@@ -114,7 +114,8 @@ const chequeo = (nombre, cond, detalle) => { if (!cond) fallas++; console.log(ok
 
   /* 10) copia de seguridad dentro del programa */
   const copia = await win.evaluate(async () => { const c = await window.__copia.copiaArmar(); return { origen: c.origen, claves: c.claves }; });
-  chequeo("copia de seguridad sabe que es la app de Windows", copia.origen === "aplicación de Windows", copia);
+  const so = process.platform === "linux" ? "Linux" : "Windows";
+  chequeo("copia de seguridad sabe que es la app de " + so, copia.origen === "aplicación de " + so, copia);
 
   chequeo("sin errores de JavaScript", errores.length === 0, errores);
   console.log("\n" + (fallas ? fallas + " FALLAS" : "TODO BIEN"));

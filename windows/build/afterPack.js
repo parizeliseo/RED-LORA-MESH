@@ -1,9 +1,37 @@
+/* Linux: el ejecutable pasa a llamarse «….bin» y en su lugar queda un lanzador corto.
+   En Ubuntu 23.10 y posteriores el sistema no deja a los programas comunes crear el espacio
+   aislado de Chromium (lo bloquea AppArmor), y un AppImage no puede traer el ayudante con permisos
+   especiales que usa el paquete .deb: sin esto el AppImage no abre. Solo en ese caso, y solo desde
+   el AppImage, se abre sin ese aislamiento; el programa carga únicamente su propio portal y los
+   enlaces de Internet salen al navegador. Instalado con el .deb, se abre con aislamiento, salvo
+   que se lo abra como administrador (root): Chromium se niega a abrir así sin --no-sandbox, y
+   hay quienes usan Kali Linux como root. No es lo recomendado: conviene un usuario común. */
+function lanzadorLinux(ctx) {
+  const exe = path.join(ctx.appOutDir, ctx.packager.executableName);
+  if (!fs.existsSync(exe) || fs.existsSync(exe + ".bin")) return;
+  fs.renameSync(exe, exe + ".bin");
+  const nombre = path.basename(exe) + ".bin";
+  fs.writeFileSync(exe, [
+    "#!/bin/sh",
+    "# OPEN SOURCE PARIZ: lanzador (ver build/afterPack.js en el repositorio)",
+    'DIR=$(dirname "$(readlink -f "$0")")',
+    '# como administrador (root, por ejemplo en algunas instalaciones de Kali) Chromium no abre sin esto',
+    'if [ "$(id -u)" = "0" ]; then exec "$DIR/' + nombre + '" --no-sandbox "$@"; fi',
+    'if [ -n "$APPIMAGE" ] && [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = "1" ]; then',
+    '  exec "$DIR/' + nombre + '" --no-sandbox "$@"',
+    "fi",
+    'exec "$DIR/' + nombre + '" "$@"',
+    ""].join("\n"), { mode: 0o755 });
+  console.log("  • lanzador de Linux puesto en " + path.basename(exe));
+}
+
 /* Le pone al .exe el ícono propio y los datos del programa (nombre, versión, autor).
    electron-builder lo hace con rcedit, que en Linux necesita Wine; esto lo hace en JavaScript puro. */
 const fs = require("fs");
 const path = require("path");
 
 exports.default = async function (ctx) {
+  if (ctx.electronPlatformName === "linux") return lanzadorLinux(ctx);
   if (ctx.electronPlatformName !== "win32") return;
   const R = require("resedit/cjs"); /* resedit 3 es un módulo ES: esta es su entrada para require */
   const { NtExecutable, NtExecutableResource, Resource, Data } = await R.load();

@@ -1,0 +1,105 @@
+# Arma la aplicación de Linux en Ubuntu (la computadora de GitHub): el .deb y el AppImage, para PC
+# de 64 bits y para ARM de 64 bits. Prueba el programa sin instalar, instala el .deb y lo abre,
+# abre el AppImage, prueba que el AppImage se actualice solo y desinstala. Si todo da bien, deja
+# los cuatro archivos para descargar desde la pestaña Actions durante 90 días.
+name: Aplicación de Linux
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "windows/**"
+      - "portal/**"
+      - "publicado/OPEN-SOURCE-PARIZ-Instructivo-del-Portal.pdf"
+      - ".github/workflows/linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  armar-y-probar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Programas del sistema para probar (pantalla virtual y AppImage)
+        run: sudo apt-get update && sudo apt-get install -y xvfb libfuse2t64
+
+      - name: Dependencias del portal
+        working-directory: portal
+        run: npm ci --ignore-scripts
+
+      - name: Dependencias de la aplicación
+        working-directory: windows
+        run: npm ci
+
+      - name: Armar .deb y AppImage (PC y ARM de 64 bits)
+        working-directory: windows
+        run: npm run dist:linux
+
+      - name: Revisar los paquetes
+        working-directory: windows/dist
+        run: |
+          ls -la *.deb *.AppImage
+          dpkg-deb -f OPEN-SOURCE-PARIZ-Linux-*-amd64.deb Package Version Architecture
+          dpkg-deb -f OPEN-SOURCE-PARIZ-Linux-*-arm64.deb Architecture | grep -qx arm64
+          dpkg-deb -e OPEN-SOURCE-PARIZ-Linux-*-amd64.deb control && grep -q 60-open-source-pariz.rules control/postinst
+          head -c 4 linux-unpacked/open-source-pariz.bin | od -c | grep -q ELF
+
+      - name: Prueba de humo (sin instalar)
+        working-directory: windows
+        run: |
+          npm install --no-save playwright-core@1
+          xvfb-run -a node pruebas/humo.js dist/linux-unpacked/open-source-pariz
+
+      - name: Instalar el .deb y probar el programa instalado
+        working-directory: windows
+        run: |
+          sudo apt-get install -y ./dist/OPEN-SOURCE-PARIZ-Linux-*-amd64.deb
+          test -x /usr/bin/open-source-pariz
+          test -f /usr/share/applications/open-source-pariz.desktop
+          test -f /etc/udev/rules.d/60-open-source-pariz.rules
+          xvfb-run -a node pruebas/humo.js /usr/bin/open-source-pariz
+
+      - name: Abrir el AppImage
+        working-directory: windows
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1" # por si la máquina de GitHub no deja montar con FUSE
+        run: |
+          chmod +x dist/*-x86_64.AppImage
+          xvfb-run -a node pruebas/humo.js "$(ls $PWD/dist/*-x86_64.AppImage)"
+
+      - name: Actualización del AppImage (con un repositorio de prueba local)
+        working-directory: windows
+        run: xvfb-run -a npx electron --no-sandbox pruebas/t_linux.js
+
+      - name: Desinstalar el .deb
+        run: |
+          sudo apt-get remove -y open-source-pariz-escritorio
+          test ! -e /usr/bin/open-source-pariz
+          test ! -e /etc/udev/rules.d/60-open-source-pariz.rules
+
+      - name: Guardar .deb y AppImage
+        uses: actions/upload-artifact@v7
+        with:
+          name: OPEN-SOURCE-PARIZ-Linux
+          path: |
+            windows/dist/*.deb
+            windows/dist/*.AppImage
+          retention-days: 90
+          compression-level: 0
+
+      - name: Guardar la captura de la prueba
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: captura-de-la-prueba-en-linux
+          path: windows/pruebas/captura-*.png
+          if-no-files-found: ignore
+          retention-days: 30

@@ -670,10 +670,10 @@ ch("MeshCore y ecosistema de trabajo",
 )
 
 ch("Idiomas",
- ("p", "El idioma principal del sistema es el <b>español de Argentina</b>. Desde la versión 1.18 el portal también se puede usar en <b>inglés, chino mandarín, hindi, francés, árabe y portugués</b>."),
+ ("p", "El idioma principal del sistema es el <b>español de Argentina</b>. Desde la versión 1.18 el portal también se puede usar en <b>inglés, chino mandarín, hindi, francés, árabe y portugués de Brasil</b>."),
  ("h3", "Cambiar el idioma"),
  ("steps", ["Abrí el menú lateral y buscá el bloque <b>Idioma</b> (con el ícono del globo). También está en la pantalla de conexión, debajo de <i>¿Con qué red trabajás?</i>.", "Elegí el idioma de la lista. Cada uno muestra su nombre en su propia escritura y cuánto está traducido (por ejemplo <i>Français · 96 %</i>).", "El cambio es inmediato, sin volver a abrir nada, y queda guardado para la próxima vez."]),
- ("fig", "39_idiomas", "Pantalla de conexión en portugués, con el selector de idioma", []),
+ ("fig", "39_idiomas", "Pantalla de conexión en portugués de Brasil, con el selector de idioma", []),
  ("fig", "40_idiomas_arabe", "En árabe la pantalla se lee de derecha a izquierda; los mensajes quedan como se escribieron", []),
  ("h3", "Qué se traduce y qué no"),
  ("ul", ["Se traducen los menús, botones, avisos, ventanas, estados, las fechas y las horas (que siguen el formato del idioma elegido).", "<b>No se traducen</b> los mensajes que escribe la gente, los nombres de los nodos, de los canales ni de los contactos: se ven tal como se escribieron.", "En <b>árabe</b> toda la pantalla pasa a leerse de derecha a izquierda (el menú queda a la derecha); un mensaje escrito en castellano se sigue leyendo de izquierda a derecha.", "Algunos textos largos de ayuda (las explicaciones debajo de cada ajuste del nodo y la guía de antenas) todavía están en español en los demás idiomas; se van a traducir en las próximas versiones.", "Este instructivo está en español."]),

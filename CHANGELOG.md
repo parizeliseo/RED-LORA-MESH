@@ -5,6 +5,17 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
 
 ---
 
+## 1.19.1 — 8 de diciembre de 2026
+
+### Idiomas
+
+- El portugués es el **de Brasil**: el selector lo muestra como *Português (Brasil)* y se
+  ajustaron palabras al uso brasileño (*Excluir*, *Mensagens prontas*, *salvar*).
+- Solo cambia el portal: el portal, la app de Android y los programas de Windows y Linux lo
+  reciben solos con la actualización automática. Los instructivos lo nombran «portugués de Brasil».
+
+---
+
 ## 1.19 — 8 de diciembre de 2026
 
 ### Aplicación para Linux

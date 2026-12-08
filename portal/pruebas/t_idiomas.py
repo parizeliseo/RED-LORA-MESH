@@ -26,6 +26,8 @@ with sync_playwright() as p:
     pg.goto(PORTAL); pg.wait_for_timeout(800)
     chequeo("arranca en español de Argentina", pg.evaluate("document.documentElement.lang") == "es-AR" and "Conectá tu módulo" in pg.inner_text("#main"))
     opciones = pg.eval_on_selector_all(".idiomasel select option", "os => os.map(o => o.value)")
+    textos = pg.eval_on_selector_all("select.inp[translate=no] option, .idiomasel select option", "os => os.map(o => o.textContent)")
+    chequeo("el portugués es el de Brasil", any(t.startswith("Português (Brasil)") for t in textos), textos)
     chequeo("el selector ofrece los 7 idiomas", set(opciones) == {"es-AR", "en", "zh-CN", "hi", "fr", "ar", "pt-BR"}, opciones)
     pg.evaluate("window.__ui.startDemo()"); pg.wait_for_timeout(1200)
     for cod, menu in ESPERADO.items():

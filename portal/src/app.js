@@ -19,7 +19,7 @@ import qrcode from "qrcode-generator";
 import jsQR from "jsqr";
 import { MeshCore, abrirSerie, abrirBLE, bytesTexto, PUBLICO, TIPOS } from "./meshcore.js";
 import { iniciarIdioma, ponerIdioma, IDIOMAS, tr, locale, avance, idiomaActual } from "./i18n.js";
-const PORTAL_VER = "1.19", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
+const PORTAL_VER = "1.19.1", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
 const IS_APP = typeof window !== "undefined" && !!window.AndroidBridge; /* app de Android: Bluetooth, USB, archivos e impresión los da el teléfono */
 const IS_DESK = typeof window !== "undefined" && !!window.__escritorio; /* aplicación de Windows: red, puente MQTT, avisos e impresión los da el programa */
 const ESC = () => (IS_DESK ? window.__escritorio : null);

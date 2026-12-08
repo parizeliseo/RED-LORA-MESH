@@ -1,18 +1,16 @@
 {
   "formato": 1,
   "proyecto": "OPEN SOURCE PARIZ",
-  "version": "1.19",
+  "version": "1.19.1",
   "fecha": "8 de diciembre de 2026",
   "notas": [
-    "Aplicación para Linux",
-    "Instructivos",
-    "Pruebas"
+    "Idiomas"
   ],
   "portal": {
-    "version": "1.19",
+    "version": "1.19.1",
     "archivo": "OPEN-SOURCE-PARIZ-Portal-LoRa-Mesh.html",
-    "bytes": 2358989,
-    "sha256": "7d5f023a4f070528473b27daa2817795a0a1f65ddb002dec7170aa702646cb5f"
+    "bytes": 2358982,
+    "sha256": "68a77fae7edca6e084384ea7d7373b42bdc9454f21d955e4658ae3b5c73eb213"
   },
   "android": {
     "version": "1.19",

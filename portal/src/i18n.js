@@ -14,7 +14,7 @@ import PT from "./i18n/pt-BR.json";
 
 export const IDIOMAS = [
   ["es-AR", "Español (Argentina)"], ["en", "English"], ["zh-CN", "中文（普通话）"], ["hi", "हिन्दी"],
-  ["fr", "Français"], ["ar", "العربية"], ["pt-BR", "Português"],
+  ["fr", "Français"], ["ar", "العربية"], ["pt-BR", "Português (Brasil)"],
 ];
 const DATOS = { en: EN, "zh-CN": ZH, hi: HI, fr: FR, ar: AR, "pt-BR": PT };
 const RTL = new Set(["ar"]);

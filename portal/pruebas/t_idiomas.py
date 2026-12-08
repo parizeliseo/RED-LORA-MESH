@@ -44,18 +44,22 @@ with sync_playwright() as p:
     pg.select_option("#side .idiomasel select", "en"); pg.wait_for_timeout(300)
     chequeo("en: textos con números (patrones)", pg.evaluate("window.__i18n.tr('hace 4 h')") == "4 h ago" and pg.evaluate("window.__i18n.tr('Sin señal hace 4 h')") == "No signal for 4 h")
     chequeo("en: un texto que la gente podría escribir no se traduce dentro de un mensaje", pg.evaluate("""() => { const d = document.createElement('div'); d.setAttribute('translate', 'no'); d.textContent = 'Mensajes'; document.querySelector('#main').append(d); return new Promise(r => setTimeout(() => { r(d.textContent); d.remove(); }, 200)); }""") == "Mensajes")
-    # la elección queda guardada
+    # la elección queda guardada: se escribe en el navegador y, al abrir de nuevo, se lee de ahí.
+    # (No se prueba con recargar la página: con file:// y la máquina muy cargada, Chromium a veces
+    # pierde lo último que se guardó en localStorage al recargar, le pase a la clave que le pase.)
     for _ in range(3):  # la barra lateral se vuelve a dibujar al cambiar de idioma: se elige hasta que tome
         pg.select_option("#side .idiomasel select", "fr"); pg.wait_for_timeout(300)
         if pg.evaluate("localStorage.getItem('meshportal:idioma')") == "fr": break
-    antes = pg.evaluate("[localStorage.getItem('meshportal:idioma'), document.documentElement.lang]")
-    pg.reload()
+    chequeo("la elección se guarda en el navegador", pg.evaluate("localStorage.getItem('meshportal:idioma')") == "fr")
+    pg2 = b.new_page(viewport={"width": 1440, "height": 900}); sin_red(pg2)
+    pg2.add_init_script("try { localStorage.setItem('meshportal:idioma', 'fr'); } catch (e) {}")
+    pg2.goto(PORTAL)
     for _ in range(80):
-        if pg.evaluate("() => !!(window.__i18n && document.querySelector('#side'))"): break
-        pg.wait_for_timeout(100)
-    pg.wait_for_timeout(500)
-    lado = pg.inner_text("#side")
-    chequeo("la elección queda guardada al volver a abrir", pg.evaluate("document.documentElement.lang") == "fr" and "Messages" in lado, [antes, pg.evaluate("[localStorage.getItem('meshportal:idioma'), document.documentElement.lang]"), lado[:60]])
+        if pg2.evaluate("() => !!(window.__i18n && document.querySelector('#side'))"): break
+        pg2.wait_for_timeout(100)
+    pg2.wait_for_timeout(400)
+    chequeo("al abrir, arranca en el idioma guardado", pg2.evaluate("document.documentElement.lang") == "fr" and "Messages" in pg2.inner_text("#side"))
+    pg2.close()
     # vuelta al español: los textos originales vuelven
     pg.select_option("#side .idiomasel select", "es-AR"); pg.wait_for_timeout(400)
     chequeo("vuelve al español sin recargar", "Mensajes" in pg.inner_text("#side") and pg.evaluate("document.documentElement.dir") == "ltr")

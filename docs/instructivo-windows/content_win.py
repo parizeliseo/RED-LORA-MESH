@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # Instructivo de la aplicación para Windows. Mismos tipos de bloque que los otros instructivos.
 # ("fig", imagen, epígrafe, [leyenda], [(x, y) de cada número rojo, en píxeles de la captura])
-VERSION = "1.17"
+VERSION = "1.18"
 FECHA = "8 de diciembre de 2026"
 CH = []
 def ch(title, *blocks): CH.append((title, list(blocks)))
@@ -34,8 +34,8 @@ ch("Antes de empezar",
    ["Permisos", "<b>No hace falta ser administrador</b>: se instala solo para tu usuario."]]),
  ("h3", "Qué archivo usar"),
  ("table", ["Archivo", "Para qué"], [
-   ["OPEN-SOURCE-PARIZ-Windows-1.17.0-instalador.exe", "<b>El recomendado.</b> Instala el programa con accesos directos en el escritorio y en el menú Inicio, y se puede desinstalar desde la configuración de Windows."],
-   ["OPEN-SOURCE-PARIZ-Windows-1.17.0-portable.zip", "La versión <b>portable</b>: no se instala. Se descomprime en cualquier carpeta o en un pendrive y se abre <b>OPEN SOURCE PARIZ.exe</b>. Útil en PCs donde no se puede instalar nada."]]),
+   ["OPEN-SOURCE-PARIZ-Windows-1.18.0-instalador.exe", "<b>El recomendado.</b> Instala el programa con accesos directos en el escritorio y en el menú Inicio, y se puede desinstalar desde la configuración de Windows."],
+   ["OPEN-SOURCE-PARIZ-Windows-1.18.0-portable.zip", "La versión <b>portable</b>: no se instala. Se descomprime en cualquier carpeta o en un pendrive y se abre <b>OPEN SOURCE PARIZ.exe</b>. Útil en PCs donde no se puede instalar nada."]]),
  ("p", "Los dos archivos se entregan junto con este instructivo. También están en la página del proyecto en GitHub: <b>github.com/parizeliseo/RED-LORA-MESH</b> → pestaña <b>Actions</b> → <b>Aplicación de Windows</b> → la última ejecución con tilde verde → <b>Artifacts</b> → <b>OPEN-SOURCE-PARIZ-Windows</b> (GitHub pide iniciar sesión para bajarlo y lo entrega dentro de un .zip)."),
  ("h3", "El controlador del chip USB"),
  ("p", "Para que Windows vea el nodo por cable tiene que reconocer el chip USB de la placa. Windows 10 y 11 suelen instalarlo solos la primera vez que enchufás el nodo (con Internet). Si al enchufarlo no aparece ningún puerto <b>COM</b> nuevo, hay que instalarlo a mano:"),
@@ -49,7 +49,7 @@ ch("Antes de empezar",
 ch("Instalar paso a paso",
  ("p", "La instalación lleva menos de un minuto. Las pantallas del instalador son de Windows y pueden variar un poco según la versión; los nombres de los botones son los que se ven en un Windows en castellano."),
  ("steps", [
-   "Hacé doble clic en <b>OPEN-SOURCE-PARIZ-Windows-1.17.0-instalador.exe</b> (si lo bajaste de GitHub, primero descomprimí el .zip).",
+   "Hacé doble clic en <b>OPEN-SOURCE-PARIZ-Windows-1.18.0-instalador.exe</b> (si lo bajaste de GitHub, primero descomprimí el .zip).",
    "Windows muestra un cartel azul <b>«Windows protegió su PC»</b>. Aparece porque el programa no está firmado con un certificado comercial (que cuesta dinero cada año), no porque tenga algo raro. Tocá <b>«Más información»</b> y después <b>«Ejecutar de todas formas»</b>.",
    "Se abre el instalador de <b>OPEN SOURCE PARIZ</b> en castellano. Leé la licencia (GPL-3.0, la del software libre) y tocá <b>«Acepto»</b>.",
    "El instalador pregunta <b>«¿Para quién se instalará esta aplicación?»</b>. Dejá <b>«Solo para mí»</b>: no pide permisos de administrador. «Cualquiera que utilice este ordenador (todos los usuarios)» sí los pide. Tocá <b>«Siguiente»</b>.",
@@ -59,7 +59,7 @@ ch("Instalar paso a paso",
  ("warn", "<b>Si el antivirus lo bloquea o lo pone en cuarentena:</b> pasa a veces con programas nuevos sin firma comercial. Usá solo el instalador que recibiste del proyecto o el de GitHub Actions y, si estás seguro del origen, restauralo desde el antivirus y agregalo como excepción. Si la PC es de una institución, consultá antes con quien la administra."),
  ("h3", "Usar la versión portable (sin instalar)"),
  ("steps", [
-   "Clic derecho en <b>OPEN-SOURCE-PARIZ-Windows-1.17.0-portable.zip</b> → <b>«Extraer todo…»</b> → elegí la carpeta (puede ser un pendrive) → <b>«Extraer»</b>.",
+   "Clic derecho en <b>OPEN-SOURCE-PARIZ-Windows-1.18.0-portable.zip</b> → <b>«Extraer todo…»</b> → elegí la carpeta (puede ser un pendrive) → <b>«Extraer»</b>.",
    "Entrá en la carpeta y hacé doble clic en <b>OPEN SOURCE PARIZ.exe</b>. Si aparece «Windows protegió su PC», igual que arriba: <b>«Más información» → «Ejecutar de todas formas»</b>.",
    "No muevas el .exe fuera de su carpeta: necesita los demás archivos que están al lado."]),
  ("note", "La versión instalada y la portable guardan sus datos en el mismo lugar de la PC (ver capítulo «Actualizar, desinstalar y dónde quedan los datos»). Si usás las dos en la misma computadora, ven los mismos mensajes y ajustes. Abrí una sola por vez: si ya hay una abierta, la segunda solo trae al frente la ventana de la primera."),
@@ -73,7 +73,7 @@ ch("Abrir el programa por primera vez",
    "<b>Formas de conectar:</b> USB (cable), Bluetooth o Red (WiFi / LAN).",
    "<b>Agregar conexión…:</b> para guardar un nodo de red con nombre y dirección.",
    "<b>Ver modo demo (sin nodo):</b> carga una red de ejemplo para conocer el programa sin tener un nodo.",
-   "<b>Versión del software:</b> confirma qué versión estás usando: <i>Portal: 1.17 (Windows)</i> y la fecha."],
+   "<b>Versión del software:</b> confirma qué versión estás usando: <i>Portal: 1.18 (Windows)</i> y la fecha."],
   [(378, 24), (238, 137), (598, 393), (723, 450), (700, 711), (210, 797)]),
  ("tip", "<b>Para aprender sin nodo:</b> tocá <b>Ver modo demo (sin nodo)</b>. El programa se llena con cinco nodos, mensajes y telemetría de ejemplo, y todo se puede tocar sin riesgo: nada sale por radio. Las capturas de este instructivo están hechas en modo demo. Para salir del modo demo, tocá <b>Desconectar</b> al final del menú lateral."),
  ("p", "Si la ventana te queda chica o grande, cambiale el tamaño desde los bordes o hacé doble clic en la barra de título para maximizarla: el programa recuerda el tamaño y el lugar para la próxima vez. Con <b>Ctrl +</b> y <b>Ctrl −</b> agrandás o achicás el contenido, y <b>Ctrl+0</b> lo vuelve al tamaño normal."),
@@ -481,7 +481,7 @@ ch("Copia de seguridad y pasar los datos",
 
 ch("Actualizar, desinstalar y dónde quedan los datos",
  ("h3", "Qué versión tengo"),
- ("p", "En el menú lateral, <b>Versión del software</b> dice <i>Portal: 1.17 (Windows)</i> y la fecha. También en <b>Ayuda → Acerca de OPEN SOURCE PARIZ</b>."),
+ ("p", "En el menú lateral, <b>Versión del software</b> dice <i>Portal: 1.18 (Windows)</i> y la fecha. También en <b>Ayuda → Acerca de OPEN SOURCE PARIZ</b>."),
  ("h3", "Actualizar a una versión nueva"),
  ("steps", [
    "Cerrá el programa del todo: clic derecho en el ícono de la bandeja → <b>Salir</b>.",
@@ -519,7 +519,7 @@ ch("Actualizaciones automáticas",
 ch("MeshCore y ecosistema de trabajo",
  ("p", "<b>MeshCore</b> es otra red LoRa en malla, con su propio firmware (meshcore.co.uk). Sus nodos <b>no se hablan por aire</b> con los de LoRa Mesh: son dos ecosistemas distintos. Desde la versión 1.17, el programa también maneja nodos MeshCore con firmware <b>Companion Radio</b>, y puede unir las dos redes con un puente."),
  ("h3", "Elegir el ecosistema de trabajo"),
- ("p", "Arriba de el panel lateral, en <b>Ecosistema de trabajo</b>, y también en la pantalla de conexión (<i>¿Con qué red trabajás?</i>), hay tres opciones. La elección queda guardada."),
+ ("p", "Arriba del panel lateral, en <b>Ecosistema de trabajo</b>, y también en la pantalla de conexión (<i>¿Con qué red trabajás?</i>), hay tres opciones. La elección queda guardada."),
  ("ul", ["<b>LoRa Mesh:</b> todo como siempre; MeshCore no aparece.", "<b>MeshCore:</b> todo pasa a esa red: el menú muestra Mensajes, Contactos, Mapa, Nodo, Potencia y antena, los canales MeshCore y el estado del nodo MeshCore; la barra de arriba muestra el nodo MeshCore y el botón de EMERGENCIAS envía por sus canales.", "<b>Las dos:</b> se manejan los dos nodos a la vez (MeshCore queda en <i>Herramientas → MeshCore</i> y en la barra de arriba) y se puede usar el <b>puente</b>."]),
  ("h3", "Conectar el nodo MeshCore"),
  ("steps", ["El nodo tiene que tener el firmware <b>Companion Radio</b> para USB o para Bluetooth (los repetidores y los servidores de sala no se conectan así).", "Tocá <b>USB (cable)</b> o <b>Bluetooth</b>. Por Bluetooth el nodo aparece como <i>MeshCore-…</i>; el PIN de fábrica suele ser <b>123456</b> o el que muestra su pantalla.", "Al conectar se leen el nodo, los contactos y los canales, y se descargan los mensajes que esperaban en el nodo. La próxima vez está <b>Reconectar</b>."]),
@@ -531,6 +531,15 @@ ch("MeshCore y ecosistema de trabajo",
  ("fig", "w29_meshcore_puente", "El puente funcionando", []),
  ("ul", ["Pasan solo los mensajes de canal; los directos quedan en su red.", "Sale un mensaje cada 4 segundos por lado para no saturar la radio; si se juntan más de 20, se descartan los más viejos.", "Los textos largos se recortan al máximo de cada red.", "No se reenvía lo que ya viene de un puente ni el mismo texto dos veces en 2 minutos: así no se arman vueltas aunque haya dos puentes.", "El puente funciona mientras el portal esté abierto con los dos nodos conectados."]),
  ("note", "Por WiFi no se puede conectar un nodo MeshCore: el navegador no puede abrir ese tipo de conexión. Usá USB o Bluetooth."),
+)
+
+ch("Idiomas",
+ ("p", "El idioma principal del sistema es el <b>español de Argentina</b>. Desde la versión 1.18 el programa también se puede usar en <b>inglés, chino mandarín, hindi, francés, árabe y portugués</b>."),
+ ("h3", "Cambiar el idioma"),
+ ("steps", ["Abrí el menú lateral y buscá el bloque <b>Idioma</b> (con el ícono del globo). También está en la pantalla de conexión, debajo de <i>¿Con qué red trabajás?</i>.", "Elegí el idioma de la lista. Cada uno muestra su nombre en su propia escritura y cuánto está traducido (por ejemplo <i>Français · 96 %</i>).", "El cambio es inmediato, sin volver a abrir nada, y queda guardado para la próxima vez."]),
+ ("fig", "w30_idiomas", "El programa en árabe: de derecha a izquierda, con los mensajes tal como se escribieron", []),
+ ("h3", "Qué se traduce y qué no"),
+ ("ul", ["Se traducen los menús, botones, avisos, ventanas, estados, las fechas y las horas (que siguen el formato del idioma elegido).", "<b>No se traducen</b> los mensajes que escribe la gente, los nombres de los nodos, de los canales ni de los contactos: se ven tal como se escribieron.", "En <b>árabe</b> toda la pantalla pasa a leerse de derecha a izquierda (el menú queda a la derecha); un mensaje escrito en castellano se sigue leyendo de izquierda a derecha.", "Algunos textos largos de ayuda (las explicaciones debajo de cada ajuste del nodo y la guía de antenas) todavía están en español en los demás idiomas; se van a traducir en las próximas versiones.", "Este instructivo está en español.", "El menú de la ventana (Archivo, Ver, Ayuda) y el de la bandeja siguen en español."]),
 )
 
 ch("Potencia y antena",

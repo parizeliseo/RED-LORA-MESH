@@ -767,3 +767,11 @@ textarea.parte{width:100%;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace
 .ecoconn{display:grid;gap:6px;justify-items:center;margin-bottom:14px}.seg.eco.big{min-width:min(420px,100%)}.seg.eco.big button{font-size:13.5px;padding:8px 10px}
 .seg.eco button:nth-child(3){grid-column:auto}
 .mcfila{display:flex;gap:8px;align-items:center}.mcfila .inp{flex:1;min-width:0}.mcfila .mini{flex:none;padding:7px 12px}.mcnodo .actions{justify-content:flex-start}
+/* idioma */
+.idiomasel{display:flex;align-items:center;gap:8px;padding:2px 4px}.idiomasel .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none;color:var(--mut)}.idiomasel select{flex:1;min-width:0}
+.idiomasel.conn{justify-content:center}.idiomasel.conn select{flex:0 1 auto;min-width:200px}
+/* árabe: de derecha a izquierda */
+[dir=rtl] .nav,[dir=rtl] .potkv,[dir=rtl] .mccv{text-align:right}
+[dir=rtl] #side{border-right:0;border-left:1px solid var(--line)}
+[dir=rtl] .ph,[dir=rtl] .card{direction:rtl}
+[translate=no]{unicode-bidi:plaintext}

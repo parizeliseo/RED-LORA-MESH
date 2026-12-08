@@ -1,1 +1,789 @@
-{"Config.DeviceConfig": {"buttonPin": {"description": "Sobrescribir pin de botón", "label": "Pin del botón"}, "buzzerPin": {"description": "Sobrescribir pin del zumbador", "label": "Pin del zumbador"}, "disableTripleClick": {"description": "Deshabilitar clic triple", "label": "Deshabilitar clic triple"}, "doubleTapAsButtonPress": {"description": "Tratar doble toque como botón presionado", "label": "Doble toque como botón presionado"}, "ledHeartbeatDisabled": {"description": "Deshabilitar parpadeo del LED predeterminado", "label": "Deshabilitar LED de estado"}, "nodeInfoBroadcastInterval": {"description": "Cada cuanto se transmite la información del nodo", "label": "Intervalo de transmisión de información del nodo"}, "posixTimezone": {"description": "La zona horaria para el dispositivo en formato de cadena POSIX", "label": "Zona horaria POSIX"}, "rebroadcastMode": {"description": "Cómo manejar la retransmisión", "label": "Modo de retransmisión"}, "role": {"description": "Qué role realiza el dispositivo en la malla", "label": "Rol"}}, "Config.BluetoothConfig": {"enabled": {"description": "Habilitar o deshabilitar Bluetooth", "label": "Habilitado"}, "pairingMode": {"description": "Selección del comportamiento del Pin.", "label": "Modo de emparejamiento"}, "pin": {"description": "Pin a usar al emparejar", "label": "Pin"}}, "Config.DisplayConfig": {"headingBold": {"description": "Negrita en el texto del encabezado", "label": "Encabezado en negrita"}, "carouselDelay": {"description": "Que tan rápido cambiar entre pantallas", "label": "Retraso del carrusel"}, "compassNorthTop": {"description": "Fijar el norte en la parte superior de la brújula", "label": "Norte arriba de la brújula"}, "displayMode": {"description": "Variante del diseño de la pantalla", "label": "Modo de visualización"}, "displayUnits": {"description": "Mostrar unidades de medidas métricas o imperiales", "label": "Unidades de medidas"}, "flipScreen": {"description": "Rotar pantalla 180 grados", "label": "Rotar pantalla"}, "gpsDisplayUnits": {"description": "Formato de visualización de las coordenadas", "label": "Unidades de visualización del GPS"}, "oledType": {"description": "Tipo de pantalla OLED conectada al dispositivo", "label": "Tipo de OLED"}, "screenTimeout": {"description": "Apagar la pantalla después de este tiempo", "label": "Tiempo de espera de la pantalla"}, "twelveHourClock": {"description": "Usar reloj con formato de 12 horas", "label": "Reloj de 12 horas"}, "wakeOnTapOrMotion": {"description": "Despertar dispositivo al tocar o mover", "label": "Despertar al mover o tocar"}}, "Config.LoRaConfig": {"bandwidth": {"description": "Ancho de banda de canal en kHz", "label": "Ancho de Banda"}, "boostedRxGain": {"description": "Aumentada la ganancia RX", "label": "Aumentada la ganancia RX"}, "codingRate": {"description": "El denominador de la tasa de codificación", "label": "Tasa de codificación"}, "frequencyOffset": {"description": "Desplazamiento de frecuencia para corregir los errores de calibración del cristal", "label": "Desplazamiento de la Frecuencia"}, "frequencySlot": {"description": "Número de canal de frecuencia LoRa", "label": "Slot de frecuencia"}, "hopLimit": {"description": "Número máximo de saltos", "label": "Límite de Saltos"}, "ignoreMqtt": {"description": "No reenviar mensajes MQTT sobre la malla", "label": "Ignorar Paquetes MQTT"}, "modemPreset": {"description": "Modem predefinido para usar", "label": "Modem predefinido"}, "okToMqtt": {"description": "Cuando se establece en true, esta configuración indica que el usuario aprueba el paquete para ser subido a MQTT. Si se establece a false, los nodos remotos son solicitados no reenviar paquetes a MQTT", "label": "Permitir Subir Paquetes al MQTT"}, "overrideDutyCycle": {"description": "Sobreescribir el Tiempo de Trabajo", "label": "Sobreescribir el Tiempo de Trabajo"}, "overrideFrequency": {"description": "Reemplazar frecuencia", "label": "Reemplazar frecuencia"}, "region": {"description": "Establece la región para su nodo", "label": "Región"}, "spreadingFactor": {"description": "Indica el número de chirps por símbolo", "label": "Factor de dispersión"}, "transmitEnabled": {"description": "Activar/Desactivar transmisión (TX) desde la radio LoRa", "label": "Transmisión Activa"}, "transmitPower": {"description": "Máxima potencia de transmisión", "label": "Potencia de transmisión"}, "usePreset": {"description": "Utilice uno de los ajustes predefinidos del módem", "label": "Usar predefinido"}, "meshSettings": {"description": "Opciones de la malla LoRa", "label": "Ajustes de la Red"}, "waveformSettings": {"description": "Configuración de la forma de onda LoRa", "label": "Ajustes de forma de onda"}, "radioSettings": {"label": "Ajustes de radio", "description": "Configuración para LoRa radio"}}, "Config.NetworkConfig": {"addressMode": {"description": "Selección de asignación de dirección", "label": "Modo de dirección"}, "dns": {"description": "Servidor DNS", "label": "DNS"}, "ethernetEnabled": {"description": "Activar o desactivar el puerto Ethernet", "label": "Habilitado"}, "gateway": {"description": "Puerta de Entrada Predeterminada", "label": "Puerta enlace"}, "ip": {"description": "Dirección IP", "label": "IP"}, "psk": {"description": "Contraseña de red", "label": "PSK (Contraseña)"}, "ssid": {"description": "Nombre de red", "label": "SSID (Nombre la Red)"}, "subnet": {"description": "Máscara de subred", "label": "Subred"}, "wifiEnabled": {"description": "Activar o desactivar la radio WiFi", "label": "Habilitado"}, "meshViaUdp": {"label": "Malla via UDP"}, "ntpServer": {"label": "Servidor NTP"}, "rsyslogServer": {"label": "Servidor Rsyslog"}, "ethernetConfigSettings": {"description": "Configuración del puerto Ethernet", "label": "Configuración Ethernet"}, "ipConfigSettings": {"description": "Configuración de IP", "label": "Configuración de IP"}, "ntpConfigSettings": {"description": "Configuración NTP", "label": "Configuración NTP"}, "rsyslogConfigSettings": {"description": "Configuración Rsyslog", "label": "Configuración Rsyslog"}, "udpConfigSettings": {"description": "Configuración de UDP sobre Malla", "label": "Configuración UDP"}}, "Config.PositionConfig": {"broadcastInterval": {"description": "Con qué frecuencia se envía tu posición sobre la malla", "label": "Intervalo de transmisión"}, "enablePin": {"description": "Módulo GPS activar anulación de pin", "label": "Activar pin"}, "fixedPosition": {"description": "No informar de la posición del GPS, pero una especificada manualmente", "label": "Posición Fijada"}, "gpsMode": {"description": "Configurar si el dispositivo GPS está activado, desactivado o no está presente", "label": "Modo del GPS"}, "gpsUpdateInterval": {"description": "Con qué frecuencia debe adquirirse una posición GPS", "label": "Intervalo de actualización GPS"}, "positionFlags": {"description": "Campos opcionales para incluir al ensamblar mensajes de posición. Cuantos más campos se seleccionen, más grande será el mensaje que llevará a un mayor uso del tiempo de aire y un mayor riesgo de pérdida de paquetes.", "label": "Marcas de posición"}, "receivePin": {"description": "Módulo RX del GPS ignorar Pin", "label": "Recibir Pin"}, "smartPositionEnabled": {"description": "Sólo enviar posición cuando haya habido un cambio significativo en la ubicación", "label": "Habilitar posición inteligente"}, "smartPositionMinDistance": {"description": "Distancia mínima (en metros) que debe ser recorrida antes de que se envíe una actualización de posición", "label": "Distancia mínima de posición inteligente"}, "smartPositionMinInterval": {"description": "Intervalo mínimo (en s.) que debe pasar antes de enviar una actualización de posición", "label": "Intervalo Mínimo de Posición Inteligente"}, "transmitPin": {"description": "Módulo TX del GPS ignorar Pin", "label": "Transmitir Pin"}, "intervalsSettings": {"description": "Con qué frecuencia enviar actualizaciones de posición", "label": "Intervalos"}}, "Config.PowerConfig": {"adcMultiplierOverride": {"description": "Utilizado para ajustar la lectura del voltaje de la batería", "label": "Ratio de sobrescritura del multiplicador ADC"}, "ina219Address": {"description": "Dirección del monitor de la batería INA219", "label": "Dirección INA219"}, "lightSleepDuration": {"description": "", "label": "Duración de la "}, "minimumWakeTime": {"description": "Cantidad mínima de tiempo que el dispositivo permanecerá despierto después de recibir un paquete", "label": "Tiempo mínimo activo"}, "noConnectionBluetoothDisabled": {"description": "Si el dispositivo no recibe una conexión Bluetooth, la radio BLE se desactivará después de este tiempo", "label": "No hay conexión Bluetooth desactivado"}, "powerSavingEnabled": {"description": "Seleccione si está alimentado de una fuente de corriente de poca potencia (es decir, solar), para minimizar el consumo de energía tanto como sea posible.", "label": "Activar el modo ahorro de energía"}, "shutdownOnBatteryDelay": {"description": "Apagar automáticamente el nodo después de este largo durante la batería, 0 para indefinido", "label": "Apagado en retraso de batería"}, "superDeepSleepDuration": {"description": "Cuánto tiempo durará el dispositivo en suspensión profunda", "label": "Duración de suspensión superprofunda"}, "powerConfigSettings": {"description": "Configuración del módulo de alimentación", "label": "Configuración de elecenergía "}, "sleepSettings": {"description": "Configuración de suspensión para el módulo de alimentación", "label": "Ajustes de suspensión"}}, "Config.SecurityConfig": {"adminChannelEnabled": {"description": "Permitir el control del dispositivo entrante mediante el canal inseguro de administración legado", "label": "Permitir Administrador Legado"}, "enableDebugLogApi": {"description": "Output live debug logging over serial, view and export position-redacted device logs over Bluetooth", "label": "Habilitar API de registro de depuración"}, "managed": {"description": "If enabled, device configuration options are only able to be changed remotely by a Remote Admin node via admin messages. Do not enable this option unless at least one suitable Remote Admin node has been setup, and the public key is stored in one of the fields above.", "label": "Administrado"}, "privateKey": {"description": "Utilizado para crear una clave compartida con un dispositivo remoto", "label": "Clave privada"}, "publicKey": {"description": "Sent out to other nodes on the mesh to allow them to compute a shared secret key", "label": "Clave Pública"}, "primaryAdminKey": {"description": "The primary public key authorized to send admin messages to this node", "label": "Clave principal de administrador"}, "secondaryAdminKey": {"description": "The secondary public key authorized to send admin messages to this node", "label": "Secondary Admin Key"}, "serialOutputEnabled": {"description": "Serial Console over the Stream API", "label": "Salida Serial Activada"}, "tertiaryAdminKey": {"description": "The tertiary public key authorized to send admin messages to this node", "label": "Tertiary Admin Key"}, "adminSettings": {"description": "Opciones para administradores", "label": "Ajustes de administrador"}, "loggingSettings": {"description": "Settings for Logging", "label": "Logging Settings"}}, "ModuleConfig.AmbientLightingConfig": {"ledState": {"label": "LED State", "description": "Sets LED to on or off"}, "current": {"label": "Intensidad", "description": "Sets the current for the LED output. Default is 10"}, "red": {"label": "Rojo", "description": "Sets the red LED level. Values are 0-255"}, "green": {"label": "Verde", "description": "Sets the green LED level. Values are 0-255"}, "blue": {"label": "Azul", "description": "Sets the blue LED level. Values are 0-255"}}, "ModuleConfig.AudioConfig": {"codec2Enabled": {"label": "Codec 2 Enabled", "description": "Enable Codec 2 audio encoding"}, "pttPin": {"label": "PTT Pin", "description": "GPIO pin to use for PTT"}, "bitrate": {"label": "Bitrate", "description": "Bitrate to use for audio encoding"}, "i2sWs": {"label": "i2S WS", "description": "GPIO pin to use for i2S WS"}, "i2sSd": {"label": "i2S SD", "description": "GPIO pin to use for i2S SD"}, "i2sDin": {"label": "i2S DIN", "description": "GPIO pin to use for i2S DIN"}, "i2sSck": {"label": "i2S SCK", "description": "GPIO pin to use for i2S SCK"}}, "ModuleConfig.CannedMessageConfig": {"moduleEnabled": {"label": "Module Enabled", "description": "Enable Canned Message"}, "rotary1Enabled": {"label": "Rotary Encoder #1 Enabled", "description": "Enable the rotary encoder"}, "inputbrokerPinA": {"label": "Encoder Pin A", "description": "GPIO Pin Value (1-39) For encoder port A"}, "inputbrokerPinB": {"label": "Encoder Pin B", "description": "GPIO Pin Value (1-39) For encoder port B"}, "inputbrokerPinPress": {"label": "Encoder Pin Press", "description": "GPIO Pin Value (1-39) For encoder Press"}, "inputbrokerEventCw": {"label": "Clockwise event", "description": "Select input event."}, "inputbrokerEventCcw": {"label": "Counter Clockwise event", "description": "Select input event."}, "inputbrokerEventPress": {"label": "Press event", "description": "Select input event"}, "updown1Enabled": {"label": "Up Down enabled", "description": "Enable the up / down encoder"}, "allowInputSource": {"label": "Allow Input Source", "description": "Select from: '_any', 'rotEnc1', 'upDownEnc1', 'cardkb'"}, "sendBell": {"label": "Send Bell", "description": "Sends a bell character with each message"}}, "ModuleConfig.DetectionSensorConfig": {"enabled": {"label": "Habilitado", "description": "Enable or disable Detection Sensor Module"}, "minimumBroadcastSecs": {"label": "Minimum Broadcast Seconds", "description": "The interval in seconds of how often we can send a message to the mesh when a state change is detected"}, "stateBroadcastSecs": {"label": "State Broadcast Seconds", "description": "The interval in seconds of how often we should send a message to the mesh with the current state regardless of changes"}, "sendBell": {"label": "Send Bell", "description": "Send ASCII bell with alert message"}, "name": {"label": "Friendly Name", "description": "Used to format the message sent to mesh, max 20 Characters"}, "monitorPin": {"label": "Monitor Pin", "description": "The GPIO pin to monitor for state changes"}, "detectionTriggerType": {"label": "Detection Triggered Type", "description": "The type of trigger event to be used"}, "usePullup": {"label": "Use Pullup", "description": "Whether or not use INPUT_PULLUP mode for GPIO pin"}}, "ModuleConfig.ExternalNotificationConfig": {"enabled": {"label": "Module Enabled", "description": "Enable External Notification"}, "outputMs": {"label": "Output MS", "description": "Output MS"}, "output": {"label": "Output", "description": "Output"}, "outputVibra": {"label": "Output Vibrate", "description": "Output Vibrate"}, "outputBuzzer": {"label": "Output Buzzer", "description": "Output Buzzer"}, "active": {"label": "Active", "description": "Active"}, "alertMessage": {"label": "Alert Message", "description": "Alert Message"}, "alertMessageVibra": {"label": "Alert Message Vibrate", "description": "Alert Message Vibrate"}, "alertMessageBuzzer": {"label": "Alert Message Buzzer", "description": "Alert Message Buzzer"}, "alertBell": {"label": "Alert Bell", "description": "Should an alert be triggered when receiving an incoming bell?"}, "alertBellVibra": {"label": "Alert Bell Vibrate", "description": "Alert Bell Vibrate"}, "alertBellBuzzer": {"label": "Alert Bell Buzzer", "description": "Alert Bell Buzzer"}, "usePwm": {"label": "Use PWM", "description": "Use PWM"}, "nagTimeout": {"label": "Nag Timeout", "description": "Nag Timeout"}, "useI2sAsBuzzer": {"label": "Use I²S Pin as Buzzer", "description": "Designate I²S Pin as Buzzer Output"}}, "ModuleConfig.MQTTConfig": {"enabled": {"label": "Habilitado", "description": "Enable or disable MQTT"}, "address": {"label": "MQTT Server Address", "description": "MQTT server address to use for default/custom servers"}, "username": {"label": "MQTT Username", "description": "MQTT username to use for default/custom servers"}, "password": {"label": "MQTT Password", "description": "MQTT password to use for default/custom servers"}, "encryptionEnabled": {"label": "Cifrado habilitado", "description": "Enable or disable MQTT encryption. Note: All messages are sent to the MQTT broker unencrypted if this option is not enabled, even when your uplink channels have encryption keys set. This includes position data."}, "jsonEnabled": {"label": "JSON Enabled", "description": "Whether to send/consume JSON packets on MQTT"}, "tlsEnabled": {"label": "TLS Enabled", "description": "Enable or disable TLS"}, "root": {"label": "Root topic", "description": "MQTT root topic to use for default/custom servers"}, "proxyToClientEnabled": {"label": "MQTT Client Proxy Enabled", "description": "Utilizes the network connection to proxy MQTT messages to the client."}, "mapReportingEnabled": {"label": "Map Reporting Enabled", "description": "Your node will periodically send an unencrypted map report packet to the configured MQTT server, this includes id, short and long name, approximate location, hardware model, role, firmware version, LoRa region, modem preset and primary channel name."}, "publishIntervalSecs": {"label": "Map Report Publish Interval (s)", "description": "Interval in seconds to publish map reports"}, "positionPrecision": {"label": "Approximate Location", "description": "Position shared will be accurate within this distance", "options": {"metric_km23": "Within 23 km", "metric_km12": "Within 12 km", "metric_km5_8": "Within 5.8 km", "metric_km2_9": "Within 2.9 km", "metric_km1_5": "Within 1.5 km", "metric_m700": "Within 700 m", "metric_m350": "Within 350 m", "metric_m200": "Within 200 m", "metric_m90": "Within 90 m", "metric_m50": "Within 50 m", "imperial_mi15": "Within 15 miles", "imperial_mi7_3": "Within 7.3 miles", "imperial_mi3_6": "Within 3.6 miles", "imperial_mi1_8": "Within 1.8 miles", "imperial_mi0_9": "Within 0.9 miles", "imperial_mi0_5": "Within 0.5 miles", "imperial_mi0_2": "Within 0.2 miles", "imperial_ft600": "Within 600 feet", "imperial_ft300": "Within 300 feet", "imperial_ft150": "Within 150 feet"}}}, "ModuleConfig.NeighborInfoConfig": {"enabled": {"label": "Habilitado", "description": "Enable or disable Neighbor Info Module"}, "updateInterval": {"label": "Update Interval", "description": "Interval in seconds of how often we should try to send our Neighbor Info to the mesh"}}, "ModuleConfig.PaxcounterConfig": {"enabled": {"label": "Module Enabled", "description": "Enable Paxcounter"}, "paxcounterUpdateInterval": {"label": "Update Interval (seconds)", "description": "How long to wait between sending paxcounter packets"}, "wifiThreshold": {"label": "WiFi RSSI Threshold", "description": "At what WiFi RSSI level should the counter increase. Defaults to -80."}, "bleThreshold": {"label": "BLE RSSI Threshold", "description": "At what BLE RSSI level should the counter increase. Defaults to -80."}}, "ModuleConfig.RangeTestConfig": {"enabled": {"label": "Module Enabled", "description": "Enable Range Test"}, "sender": {"label": "Message Interval", "description": "How long to wait between sending test packets"}, "save": {"label": "Save CSV to storage", "description": "ESP32 Only"}}, "ModuleConfig.SerialConfig": {"enabled": {"label": "Module Enabled", "description": "Enable Serial output"}, "echo": {"label": "Echo", "description": "Any packets you send will be echoed back to your device"}, "rxd": {"label": "Receive Pin", "description": "Set the GPIO pin to the RXD pin you have set up."}, "txd": {"label": "Transmit Pin", "description": "Set the GPIO pin to the TXD pin you have set up."}, "baud": {"label": "Baud Rate", "description": "The serial baud rate"}, "timeout": {"label": "Tiempo agotado", "description": "Seconds to wait before we consider your packet as 'done'"}, "mode": {"label": "Mode", "description": "Select Mode"}, "overrideConsoleSerialPort": {"label": "Override Console Serial Port", "description": "If you have a serial port connected to the console, this will override it."}}, "ModuleConfig.StoreForwardConfig": {"enabled": {"label": "Module Enabled", "description": "Enable Store & Forward"}, "heartbeat": {"label": "Heartbeat Enabled", "description": "Enable Store & Forward heartbeat"}, "records": {"label": "Número de registros", "description": "Number of records to store"}, "historyReturnMax": {"label": "Historial máximo devuelto", "description": "Max number of records to return"}, "historyReturnWindow": {"label": "History return window", "description": "Devolver registros de esta ventana de tiempo (minutos)"}}, "ModuleConfig.TelemetryConfig": {"deviceUpdateInterval": {"label": "Device Metrics", "description": "Periodo entre las actualizaciones de las medidas del dispositivo (segundos) "}, "environmentUpdateInterval": {"label": "Periodo de refresco para las medidas del entorno", "description": ""}, "environmentMeasurementEnabled": {"label": "Module Enabled", "description": "Enable the Environment Telemetry"}, "environmentScreenEnabled": {"label": "Displayed on Screen", "description": "Show the Telemetry Module on the OLED"}, "environmentDisplayFahrenheit": {"label": "Display Fahrenheit", "description": "Display temp in Fahrenheit"}, "airQualityEnabled": {"label": "Air Quality Enabled", "description": "Enable the Air Quality Telemetry"}, "airQualityInterval": {"label": "Air Quality Update Interval", "description": "How often to send Air Quality data over the mesh"}, "powerMeasurementEnabled": {"label": "Power Measurement Enabled", "description": "Enable the Power Measurement Telemetry"}, "powerUpdateInterval": {"label": "Power Update Interval", "description": "How often to send Power data over the mesh"}, "powerScreenEnabled": {"label": "Power Screen Enabled", "description": "Enable the Power Telemetry Screen"}}}
+{
+ "Config.DeviceConfig": {
+  "buttonPin": {
+   "description": "Cambia el pin del botón",
+   "label": "Pin del botón"
+  },
+  "buzzerPin": {
+   "description": "Cambia el pin del zumbador",
+   "label": "Pin del zumbador"
+  },
+  "disableTripleClick": {
+   "description": "Deshabilitar clic triple",
+   "label": "Deshabilitar clic triple"
+  },
+  "doubleTapAsButtonPress": {
+   "description": "Tomar un doble toque como si se apretara el botón",
+   "label": "Doble toque como botón"
+  },
+  "ledHeartbeatDisabled": {
+   "description": "Apaga el parpadeo del LED de estado",
+   "label": "Desactivar el LED de estado"
+  },
+  "nodeInfoBroadcastInterval": {
+   "description": "Cada cuánto se anuncia la información del nodo",
+   "label": "Intervalo de anuncio del nodo"
+  },
+  "posixTimezone": {
+   "description": "Zona horaria del equipo en formato POSIX",
+   "label": "Zona horaria POSIX"
+  },
+  "rebroadcastMode": {
+   "description": "Qué paquetes retransmite el nodo",
+   "label": "Modo de retransmisión"
+  },
+  "role": {
+   "description": "Qué papel cumple el equipo en la malla",
+   "label": "Rol"
+  }
+ },
+ "Config.BluetoothConfig": {
+  "enabled": {
+   "description": "Activa o desactiva el Bluetooth",
+   "label": "Habilitado"
+  },
+  "pairingMode": {
+   "description": "Cómo se elige el PIN para emparejar",
+   "label": "Modo de emparejamiento"
+  },
+  "pin": {
+   "description": "PIN que se usa al emparejar",
+   "label": "PIN"
+  }
+ },
+ "Config.DisplayConfig": {
+  "headingBold": {
+   "description": "Pone en negrita el texto del encabezado",
+   "label": "Encabezado en negrita"
+  },
+  "carouselDelay": {
+   "description": "Cada cuánto cambia de pantalla",
+   "label": "Pausa del carrusel"
+  },
+  "compassNorthTop": {
+   "description": "Deja el norte fijo arriba en la brújula",
+   "label": "Norte arriba en la brújula"
+  },
+  "displayMode": {
+   "description": "Variante del diseño de la pantalla",
+   "label": "Modo de pantalla"
+  },
+  "displayUnits": {
+   "description": "Muestra unidades métricas o imperiales",
+   "label": "Unidades de medida"
+  },
+  "flipScreen": {
+   "description": "Gira la pantalla 180 grados",
+   "label": "Girar la pantalla"
+  },
+  "gpsDisplayUnits": {
+   "description": "Cómo se muestran las coordenadas del GPS",
+   "label": "Formato de coordenadas"
+  },
+  "oledType": {
+   "description": "Tipo de pantalla OLED conectada al equipo",
+   "label": "Tipo de OLED"
+  },
+  "screenTimeout": {
+   "description": "Apaga la pantalla después de este tiempo",
+   "label": "Apagado de la pantalla"
+  },
+  "twelveHourClock": {
+   "description": "Usa el formato de 12 horas",
+   "label": "Reloj de 12 horas"
+  },
+  "wakeOnTapOrMotion": {
+   "description": "Enciende el equipo al tocarlo o moverlo",
+   "label": "Despertar al tocar o mover"
+  }
+ },
+ "Config.LoRaConfig": {
+  "bandwidth": {
+   "description": "Ancho de banda del canal, en kHz",
+   "label": "Ancho de banda"
+  },
+  "boostedRxGain": {
+   "description": "Aumenta la ganancia de recepción (chips SX126x)",
+   "label": "Ganancia de recepción aumentada"
+  },
+  "codingRate": {
+   "description": "Denominador de la tasa de codificación",
+   "label": "Tasa de codificación"
+  },
+  "frequencyOffset": {
+   "description": "Corrige el error de calibración del cristal",
+   "label": "Corrección de frecuencia"
+  },
+  "frequencySlot": {
+   "description": "Número de canal de frecuencia LoRa",
+   "label": "Canal de frecuencia"
+  },
+  "hopLimit": {
+   "description": "Cantidad máxima de saltos",
+   "label": "Límite de saltos"
+  },
+  "ignoreMqtt": {
+   "description": "No retransmite por la malla los mensajes que llegan por MQTT",
+   "label": "Ignorar paquetes MQTT"
+  },
+  "modemPreset": {
+   "description": "Preset de módem que se usa",
+   "label": "Preset de módem"
+  },
+  "okToMqtt": {
+   "description": "Si está activado, autorizás que tus paquetes se suban a MQTT. Si no, se les pide a los otros nodos que no los suban.",
+   "label": "Permitir subir a MQTT"
+  },
+  "overrideDutyCycle": {
+   "description": "No respeta el límite de tiempo de transmisión de la región (solo si la norma lo permite)",
+   "label": "Ignorar el límite de ciclo de trabajo"
+  },
+  "overrideFrequency": {
+   "description": "Usa esta frecuencia en lugar de la calculada",
+   "label": "Frecuencia manual"
+  },
+  "region": {
+   "description": "Región de tu nodo",
+   "label": "Región"
+  },
+  "spreadingFactor": {
+   "description": "Cantidad de chirps por símbolo",
+   "label": "Factor de dispersión"
+  },
+  "transmitEnabled": {
+   "description": "Activa o desactiva la transmisión de la radio LoRa",
+   "label": "Transmisión activada"
+  },
+  "transmitPower": {
+   "description": "Potencia máxima de transmisión",
+   "label": "Potencia de transmisión"
+  },
+  "usePreset": {
+   "description": "Usa uno de los presets de módem",
+   "label": "Usar preset"
+  },
+  "meshSettings": {
+   "description": "Opciones de la malla LoRa",
+   "label": "Ajustes de la malla"
+  },
+  "waveformSettings": {
+   "description": "Configuración de la forma de onda LoRa",
+   "label": "Ajustes de la forma de onda"
+  },
+  "radioSettings": {
+   "label": "Ajustes de radio",
+   "description": "Configuración de la radio LoRa"
+  }
+ },
+ "Config.NetworkConfig": {
+  "addressMode": {
+   "description": "Cómo se asigna la dirección IP",
+   "label": "Modo de dirección"
+  },
+  "dns": {
+   "description": "Servidor DNS",
+   "label": "DNS"
+  },
+  "ethernetEnabled": {
+   "description": "Activa o desactiva el puerto Ethernet",
+   "label": "Habilitado"
+  },
+  "gateway": {
+   "description": "Puerta de enlace predeterminada",
+   "label": "Puerta de enlace"
+  },
+  "ip": {
+   "description": "Dirección IP",
+   "label": "IP"
+  },
+  "psk": {
+   "description": "Contraseña de la red WiFi",
+   "label": "Contraseña (PSK)"
+  },
+  "ssid": {
+   "description": "Nombre de la red WiFi",
+   "label": "Nombre de la red (SSID)"
+  },
+  "subnet": {
+   "description": "Máscara de subred",
+   "label": "Subred"
+  },
+  "wifiEnabled": {
+   "description": "Activa o desactiva el WiFi",
+   "label": "Habilitado"
+  },
+  "meshViaUdp": {
+   "label": "Malla por UDP"
+  },
+  "ntpServer": {
+   "label": "Servidor NTP"
+  },
+  "rsyslogServer": {
+   "label": "Servidor Rsyslog"
+  },
+  "ethernetConfigSettings": {
+   "description": "Configuración del puerto Ethernet",
+   "label": "Configuración Ethernet"
+  },
+  "ipConfigSettings": {
+   "description": "Configuración de IP",
+   "label": "Configuración de IP"
+  },
+  "ntpConfigSettings": {
+   "description": "Configuración NTP",
+   "label": "Configuración NTP"
+  },
+  "rsyslogConfigSettings": {
+   "description": "Configuración Rsyslog",
+   "label": "Configuración Rsyslog"
+  },
+  "udpConfigSettings": {
+   "description": "Configuración de la malla por UDP",
+   "label": "Configuración UDP"
+  }
+ },
+ "Config.PositionConfig": {
+  "broadcastInterval": {
+   "description": "Cada cuánto se envía tu posición a la malla",
+   "label": "Intervalo de difusión"
+  },
+  "enablePin": {
+   "description": "Cambia el pin que activa el módulo GPS",
+   "label": "Pin de activación"
+  },
+  "fixedPosition": {
+   "description": "No informa la posición del GPS sino una cargada a mano",
+   "label": "Posición fija"
+  },
+  "gpsMode": {
+   "description": "Si el GPS está activado, desactivado o no está presente",
+   "label": "Modo del GPS"
+  },
+  "gpsUpdateInterval": {
+   "description": "Cada cuánto se toma una posición del GPS",
+   "label": "Intervalo de actualización del GPS"
+  },
+  "positionFlags": {
+   "description": "Campos opcionales que se agregan a los mensajes de posición. Cuantos más se elijan, más grande es el mensaje: usa más tiempo de aire y aumenta el riesgo de que se pierda.",
+   "label": "Datos de la posición"
+  },
+  "receivePin": {
+   "description": "Cambia el pin RX del módulo GPS",
+   "label": "Pin de recepción"
+  },
+  "smartPositionEnabled": {
+   "description": "Envía la posición solo cuando cambió de forma importante",
+   "label": "Posición inteligente"
+  },
+  "smartPositionMinDistance": {
+   "description": "Metros que hay que moverse antes de enviar una posición nueva",
+   "label": "Distancia mínima (posición inteligente)"
+  },
+  "smartPositionMinInterval": {
+   "description": "Segundos que tienen que pasar antes de enviar una posición nueva",
+   "label": "Intervalo mínimo (posición inteligente)"
+  },
+  "transmitPin": {
+   "description": "Cambia el pin TX del módulo GPS",
+   "label": "Pin de transmisión"
+  },
+  "intervalsSettings": {
+   "description": "Cada cuánto se envía la posición",
+   "label": "Intervalos"
+  }
+ },
+ "Config.PowerConfig": {
+  "adcMultiplierOverride": {
+   "description": "Ajusta la lectura de la tensión de la batería",
+   "label": "Multiplicador del ADC"
+  },
+  "ina219Address": {
+   "description": "Dirección del monitor de batería INA219",
+   "label": "Dirección del INA219"
+  },
+  "lightSleepDuration": {
+   "description": "Tiempo que el equipo duerme en sueño liviano",
+   "label": "Duración del sueño liviano"
+  },
+  "minimumWakeTime": {
+   "description": "Tiempo mínimo que el equipo queda despierto después de recibir un paquete",
+   "label": "Tiempo mínimo despierto"
+  },
+  "noConnectionBluetoothDisabled": {
+   "description": "Si nadie se conecta por Bluetooth, la radio BLE se apaga después de este tiempo",
+   "label": "Apagar el Bluetooth sin conexión"
+  },
+  "powerSavingEnabled": {
+   "description": "Activalo si el equipo se alimenta con una fuente chica (por ejemplo, solar) para gastar lo menos posible.",
+   "label": "Ahorro de energía"
+  },
+  "shutdownOnBatteryDelay": {
+   "description": "Apaga el nodo después de este tiempo funcionando con batería; 0 = nunca",
+   "label": "Apagar con batería después de"
+  },
+  "superDeepSleepDuration": {
+   "description": "Tiempo que el equipo queda en sueño profundo",
+   "label": "Duración del sueño profundo"
+  },
+  "powerConfigSettings": {
+   "description": "Configuración del módulo de alimentación",
+   "label": "Configuración de energía"
+  },
+  "sleepSettings": {
+   "description": "Configuración de suspensión del módulo de alimentación",
+   "label": "Ajustes de suspensión"
+  }
+ },
+ "Config.SecurityConfig": {
+  "adminChannelEnabled": {
+   "description": "Permite controlar el equipo por el canal de administración heredado, que es inseguro",
+   "label": "Permitir el canal de administración heredado"
+  },
+  "enableDebugLogApi": {
+   "description": "Envía el registro de depuración por el puerto serie, y permite ver y exportar por Bluetooth los registros del equipo sin la posición",
+   "label": "Registro de depuración"
+  },
+  "managed": {
+   "description": "Si está activado, la configuración solo se puede cambiar a distancia desde un nodo administrador. No lo actives sin tener al menos un nodo administrador listo y su clave pública cargada en uno de los campos de arriba.",
+   "label": "Administrado"
+  },
+  "privateKey": {
+   "description": "Se usa para armar una clave compartida con otro equipo",
+   "label": "Clave privada"
+  },
+  "publicKey": {
+   "description": "Se envía a los otros nodos de la malla para que puedan calcular una clave secreta compartida",
+   "label": "Clave pública"
+  },
+  "primaryAdminKey": {
+   "description": "Clave pública autorizada a enviar mensajes de administración a este nodo",
+   "label": "Clave de administración principal"
+  },
+  "secondaryAdminKey": {
+   "description": "Segunda clave pública autorizada a enviar mensajes de administración a este nodo",
+   "label": "Clave de administración secundaria"
+  },
+  "serialOutputEnabled": {
+   "description": "Consola serie por la API de flujo",
+   "label": "Salida serie activada"
+  },
+  "tertiaryAdminKey": {
+   "description": "Tercera clave pública autorizada a enviar mensajes de administración a este nodo",
+   "label": "Clave de administración terciaria"
+  },
+  "adminSettings": {
+   "description": "Opciones para administradores",
+   "label": "Ajustes de administración"
+  },
+  "loggingSettings": {
+   "description": "Opciones del registro",
+   "label": "Ajustes de registro"
+  }
+ },
+ "ModuleConfig.AmbientLightingConfig": {
+  "ledState": {
+   "label": "LED encendido",
+   "description": "Enciende o apaga el LED"
+  },
+  "current": {
+   "label": "Intensidad",
+   "description": "Corriente de la salida del LED. De fábrica: 10"
+  },
+  "red": {
+   "label": "Rojo",
+   "description": "Nivel del LED rojo (0 a 255)"
+  },
+  "green": {
+   "label": "Verde",
+   "description": "Nivel del LED verde (0 a 255)"
+  },
+  "blue": {
+   "label": "Azul",
+   "description": "Nivel del LED azul (0 a 255)"
+  }
+ },
+ "ModuleConfig.AudioConfig": {
+  "codec2Enabled": {
+   "label": "Codec 2 activado",
+   "description": "Activa la codificación de audio Codec 2"
+  },
+  "pttPin": {
+   "label": "Pin PTT",
+   "description": "Pin GPIO para el PTT"
+  },
+  "bitrate": {
+   "label": "Tasa de bits",
+   "description": "Tasa de bits de la codificación de audio"
+  },
+  "i2sWs": {
+   "label": "I2S WS",
+   "description": "Pin GPIO para I2S WS"
+  },
+  "i2sSd": {
+   "label": "I2S SD",
+   "description": "Pin GPIO para I2S SD"
+  },
+  "i2sDin": {
+   "label": "I2S DIN",
+   "description": "Pin GPIO para I2S DIN"
+  },
+  "i2sSck": {
+   "label": "I2S SCK",
+   "description": "Pin GPIO para I2S SCK"
+  }
+ },
+ "ModuleConfig.CannedMessageConfig": {
+  "moduleEnabled": {
+   "label": "Módulo activado",
+   "description": "Activa los mensajes predefinidos"
+  },
+  "rotary1Enabled": {
+   "label": "Encoder rotatorio 1 activado",
+   "description": "Activa el encoder rotatorio"
+  },
+  "inputbrokerPinA": {
+   "label": "Pin A del encoder",
+   "description": "Pin GPIO (1 a 39) para el puerto A del encoder"
+  },
+  "inputbrokerPinB": {
+   "label": "Pin B del encoder",
+   "description": "Pin GPIO (1 a 39) para el puerto B del encoder"
+  },
+  "inputbrokerPinPress": {
+   "label": "Pin del pulsador del encoder",
+   "description": "Pin GPIO (1 a 39) para el pulsador del encoder"
+  },
+  "inputbrokerEventCw": {
+   "label": "Evento al girar en sentido horario",
+   "description": "Elegí el evento de entrada"
+  },
+  "inputbrokerEventCcw": {
+   "label": "Evento al girar en sentido antihorario",
+   "description": "Elegí el evento de entrada"
+  },
+  "inputbrokerEventPress": {
+   "label": "Evento al pulsar",
+   "description": "Elegí el evento de entrada"
+  },
+  "updown1Enabled": {
+   "label": "Encoder arriba/abajo activado",
+   "description": "Activa el encoder arriba/abajo"
+  },
+  "allowInputSource": {
+   "label": "Fuente de entrada permitida",
+   "description": "Elegí entre: «_any», «rotEnc1», «upDownEnc1», «cardkb»"
+  },
+  "sendBell": {
+   "label": "Enviar campana",
+   "description": "Agrega un carácter de campana a cada mensaje"
+  }
+ },
+ "ModuleConfig.DetectionSensorConfig": {
+  "enabled": {
+   "label": "Habilitado",
+   "description": "Activa o desactiva el módulo de sensor de presencia"
+  },
+  "minimumBroadcastSecs": {
+   "label": "Mínimo entre avisos (s)",
+   "description": "Segundos mínimos entre dos mensajes a la malla cuando cambia el estado"
+  },
+  "stateBroadcastSecs": {
+   "label": "Aviso periódico de estado (s)",
+   "description": "Cada cuántos segundos se envía el estado a la malla, aunque no cambie"
+  },
+  "sendBell": {
+   "label": "Enviar campana",
+   "description": "Agrega una campana ASCII al mensaje de alerta"
+  },
+  "name": {
+   "label": "Nombre descriptivo",
+   "description": "Se usa para armar el mensaje a la malla; hasta 20 caracteres"
+  },
+  "monitorPin": {
+   "label": "Pin a monitorear",
+   "description": "Pin GPIO que se vigila para detectar cambios"
+  },
+  "detectionTriggerType": {
+   "label": "Tipo de disparo",
+   "description": "Qué tipo de evento dispara la detección"
+  },
+  "usePullup": {
+   "label": "Usar pull-up",
+   "description": "Usa el modo INPUT_PULLUP en el pin GPIO"
+  }
+ },
+ "ModuleConfig.ExternalNotificationConfig": {
+  "enabled": {
+   "label": "Módulo activado",
+   "description": "Activa la notificación externa"
+  },
+  "outputMs": {
+   "label": "Duración de la salida (ms)",
+   "description": "Cuánto dura la señal de salida"
+  },
+  "output": {
+   "label": "Salida",
+   "description": "Pin GPIO de la salida"
+  },
+  "outputVibra": {
+   "label": "Salida del vibrador",
+   "description": "Pin GPIO del vibrador"
+  },
+  "outputBuzzer": {
+   "label": "Salida del zumbador",
+   "description": "Pin GPIO del zumbador"
+  },
+  "active": {
+   "label": "Activo en alto",
+   "description": "La salida se activa en nivel alto"
+  },
+  "alertMessage": {
+   "label": "Avisar al recibir un mensaje",
+   "description": "Activa la salida al recibir un mensaje"
+  },
+  "alertMessageVibra": {
+   "label": "Vibrar al recibir un mensaje",
+   "description": "Activa el vibrador al recibir un mensaje"
+  },
+  "alertMessageBuzzer": {
+   "label": "Sonar al recibir un mensaje",
+   "description": "Activa el zumbador al recibir un mensaje"
+  },
+  "alertBell": {
+   "label": "Avisar al recibir una campana",
+   "description": "¿Se avisa cuando llega una campana?"
+  },
+  "alertBellVibra": {
+   "label": "Vibrar al recibir una campana",
+   "description": "Activa el vibrador al recibir una campana"
+  },
+  "alertBellBuzzer": {
+   "label": "Sonar al recibir una campana",
+   "description": "Activa el zumbador al recibir una campana"
+  },
+  "usePwm": {
+   "label": "Usar PWM",
+   "description": "Usa PWM en la salida"
+  },
+  "nagTimeout": {
+   "label": "Repetir el aviso durante",
+   "description": "Cuánto tiempo se repite el aviso"
+  },
+  "useI2sAsBuzzer": {
+   "label": "Usar el pin I2S como zumbador",
+   "description": "Usa el pin I2S como salida del zumbador"
+  }
+ },
+ "ModuleConfig.MQTTConfig": {
+  "enabled": {
+   "label": "Habilitado",
+   "description": "Activa o desactiva MQTT"
+  },
+  "address": {
+   "label": "Dirección del servidor MQTT",
+   "description": "Dirección del servidor MQTT (el predeterminado o uno propio)"
+  },
+  "username": {
+   "label": "Usuario MQTT",
+   "description": "Usuario para el servidor MQTT"
+  },
+  "password": {
+   "label": "Contraseña MQTT",
+   "description": "Contraseña para el servidor MQTT"
+  },
+  "encryptionEnabled": {
+   "label": "Cifrado habilitado",
+   "description": "Activa o desactiva el cifrado en MQTT. Si está apagado, todo llega al servidor MQTT sin cifrar, aunque los canales que suben tengan clave. Eso incluye la posición."
+  },
+  "jsonEnabled": {
+   "label": "JSON habilitado",
+   "description": "Envía y recibe paquetes en JSON por MQTT"
+  },
+  "tlsEnabled": {
+   "label": "TLS habilitado",
+   "description": "Activa o desactiva TLS"
+  },
+  "root": {
+   "label": "Tema raíz",
+   "description": "Tema raíz de MQTT"
+  },
+  "proxyToClientEnabled": {
+   "label": "Proxy MQTT por el cliente",
+   "description": "Usa la conexión de la app o del portal para llevar los mensajes MQTT"
+  },
+  "mapReportingEnabled": {
+   "label": "Informe al mapa",
+   "description": "El nodo envía cada tanto al servidor MQTT un informe sin cifrar con su ID, nombres, ubicación aproximada, modelo, rol, versión de firmware, región, preset y nombre del canal principal."
+  },
+  "publishIntervalSecs": {
+   "label": "Intervalo del informe al mapa (s)",
+   "description": "Cada cuántos segundos se publica el informe al mapa"
+  },
+  "positionPrecision": {
+   "label": "Ubicación aproximada",
+   "description": "La posición compartida tiene esta precisión",
+   "options": {
+    "metric_km23": "Within 23 km",
+    "metric_km12": "Within 12 km",
+    "metric_km5_8": "Within 5.8 km",
+    "metric_km2_9": "Within 2.9 km",
+    "metric_km1_5": "Within 1.5 km",
+    "metric_m700": "Within 700 m",
+    "metric_m350": "Within 350 m",
+    "metric_m200": "Within 200 m",
+    "metric_m90": "Within 90 m",
+    "metric_m50": "Within 50 m",
+    "imperial_mi15": "Within 15 miles",
+    "imperial_mi7_3": "Within 7.3 miles",
+    "imperial_mi3_6": "Within 3.6 miles",
+    "imperial_mi1_8": "Within 1.8 miles",
+    "imperial_mi0_9": "Within 0.9 miles",
+    "imperial_mi0_5": "Within 0.5 miles",
+    "imperial_mi0_2": "Within 0.2 miles",
+    "imperial_ft600": "Within 600 feet",
+    "imperial_ft300": "Within 300 feet",
+    "imperial_ft150": "Within 150 feet"
+   }
+  }
+ },
+ "ModuleConfig.NeighborInfoConfig": {
+  "enabled": {
+   "label": "Habilitado",
+   "description": "Activa o desactiva el módulo de información de vecinos"
+  },
+  "updateInterval": {
+   "label": "Intervalo de envío",
+   "description": "Cada cuántos segundos se envía la información de vecinos a la malla"
+  }
+ },
+ "ModuleConfig.PaxcounterConfig": {
+  "enabled": {
+   "label": "Módulo activado",
+   "description": "Activa el contador de personas"
+  },
+  "paxcounterUpdateInterval": {
+   "label": "Intervalo de envío (s)",
+   "description": "Tiempo entre dos envíos del contador de personas"
+  },
+  "wifiThreshold": {
+   "label": "Umbral RSSI de WiFi",
+   "description": "Nivel de RSSI de WiFi a partir del cual se cuenta. De fábrica: −80"
+  },
+  "bleThreshold": {
+   "label": "Umbral RSSI de BLE",
+   "description": "Nivel de RSSI de BLE a partir del cual se cuenta. De fábrica: −80"
+  }
+ },
+ "ModuleConfig.RangeTestConfig": {
+  "enabled": {
+   "label": "Módulo activado",
+   "description": "Activa el test de alcance"
+  },
+  "sender": {
+   "label": "Intervalo entre mensajes",
+   "description": "Tiempo entre dos paquetes de prueba"
+  },
+  "save": {
+   "label": "Guardar CSV",
+   "description": "Guarda los resultados en un archivo (solo ESP32)"
+  }
+ },
+ "ModuleConfig.SerialConfig": {
+  "enabled": {
+   "label": "Módulo activado",
+   "description": "Activa la salida serie"
+  },
+  "echo": {
+   "label": "Eco",
+   "description": "Los paquetes que envíes vuelven a tu equipo"
+  },
+  "rxd": {
+   "label": "Pin de recepción",
+   "description": "Pin GPIO conectado a RXD"
+  },
+  "txd": {
+   "label": "Pin de transmisión",
+   "description": "Pin GPIO conectado a TXD"
+  },
+  "baud": {
+   "label": "Velocidad (baudios)",
+   "description": "Velocidad del puerto serie"
+  },
+  "timeout": {
+   "label": "Tiempo de espera",
+   "description": "Segundos de espera antes de dar por terminado el paquete"
+  },
+  "mode": {
+   "label": "Modo",
+   "description": "Elegí el modo"
+  },
+  "overrideConsoleSerialPort": {
+   "label": "Reemplazar el puerto de consola",
+   "description": "Si hay un puerto serie conectado a la consola, lo reemplaza."
+  }
+ },
+ "ModuleConfig.StoreForwardConfig": {
+  "enabled": {
+   "label": "Módulo activado",
+   "description": "Activa Store & Forward"
+  },
+  "heartbeat": {
+   "label": "Latido activado",
+   "description": "Activa el latido de Store & Forward"
+  },
+  "records": {
+   "label": "Cantidad de registros",
+   "description": "Cuántos registros se guardan"
+  },
+  "historyReturnMax": {
+   "label": "Máximo de registros devueltos",
+   "description": "Cuántos registros se devuelven como máximo"
+  },
+  "historyReturnWindow": {
+   "label": "Ventana de historial",
+   "description": "Devuelve los registros de esta ventana de tiempo (minutos)"
+  }
+ },
+ "ModuleConfig.TelemetryConfig": {
+  "deviceUpdateInterval": {
+   "label": "Intervalo de telemetría del equipo",
+   "description": "Tiempo entre dos envíos de las métricas del equipo (segundos)"
+  },
+  "environmentUpdateInterval": {
+   "label": "Intervalo de telemetría ambiental",
+   "description": "Tiempo entre dos envíos de las mediciones ambientales (segundos)"
+  },
+  "environmentMeasurementEnabled": {
+   "label": "Módulo activado",
+   "description": "Activa la telemetría ambiental"
+  },
+  "environmentScreenEnabled": {
+   "label": "Mostrar en pantalla",
+   "description": "Muestra la telemetría en la pantalla OLED"
+  },
+  "environmentDisplayFahrenheit": {
+   "label": "Mostrar en Fahrenheit",
+   "description": "Muestra la temperatura en grados Fahrenheit"
+  },
+  "airQualityEnabled": {
+   "label": "Calidad del aire activada",
+   "description": "Activa la telemetría de calidad del aire"
+  },
+  "airQualityInterval": {
+   "label": "Intervalo de calidad del aire",
+   "description": "Cada cuánto se envían los datos de calidad del aire"
+  },
+  "powerMeasurementEnabled": {
+   "label": "Medición de energía activada",
+   "description": "Activa la telemetría de energía"
+  },
+  "powerUpdateInterval": {
+   "label": "Intervalo de energía",
+   "description": "Cada cuánto se envían los datos de energía"
+  },
+  "powerScreenEnabled": {
+   "label": "Pantalla de energía activada",
+   "description": "Muestra la pantalla de telemetría de energía"
+  }
+ }
+}

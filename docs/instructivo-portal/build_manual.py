@@ -35,10 +35,10 @@ def build(pages=None):
     for i, (t, blocks) in enumerate(CH):
         body += f"<section class='chap' id='c{i+1}'><div class='chead'><span class='cn'>{i+1}</span><h2>{t}</h2></div>" + "".join(render_block(b) for b in blocks) + "</section>"
     css = open("manual.css", encoding="utf-8").read()
-    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Instructivo OPEN SOURCE PARIZ</title><style>{css}</style></head><body>
-<section class="cover"><div class="cv-top"><div class="logo">▲</div><div><b>OPEN SOURCE PARIZ</b><br><small>Sistema LoRa Mesh</small></div></div>
+    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Instructivo del portal - OPEN SOURCE PARIZ</title><style>{css}</style></head><body>
+<section class="cover"><div class="cv-top"><div class="logo">▲</div><div><b>OPEN SOURCE PARIZ</b><br><small>Sistema LoRa Mesh y MeshCore</small></div></div>
 <div class="cv-mid"><div class="kicker">INSTRUCTIVO DE USUARIO</div><h1>Portal de comunicaciones<br>LoRa Mesh</h1><p>Guía completa, paso a paso, con capturas de pantalla: conexión del nodo, mensajes, emergencias, nodos y mapa, MQTT, sonidos y configuración.</p></div>
-<div class="cv-bot"><div><b>Versión</b><br>1.17</div><div><b>Fecha</b><br>8 de diciembre de 2026</div><div><b>Equipo de referencia</b><br>Heltec V3 · firmware 2.8.1</div></div></section>
+<div class="cv-bot"><div><b>Versión</b><br>1.18</div><div><b>Fecha</b><br>8 de diciembre de 2026</div><div><b>Equipo de referencia</b><br>Heltec V3 · firmware 2.8.1</div></div></section>
 <section class="tocp"><h2 class="toch">Contenido</h2><ol class="toc">{toc}</ol>
 <div class="howto"><b>Cómo leer este instructivo</b><p>Los números rojos de las capturas se explican en la lista numerada que está debajo de cada figura. Los recuadros <span class="tag tip">Consejo</span> <span class="tag note">Nota</span> y <span class="tag warn">Importante</span> destacan información que conviene no pasar por alto.</p></div></section>
 {body}</body></html>"""
@@ -73,5 +73,5 @@ if __name__ == "__main__":
     from pypdf import PdfReader, PdfWriter
     r = PdfReader(out); c = PdfReader("cover.pdf"); w = PdfWriter(); w.add_page(c.pages[0])
     for i in range(1, len(r.pages)): w.add_page(r.pages[i])
-    w.add_metadata({"/Title": "Instructivo de usuario - OPEN SOURCE PARIZ", "/Author": "OPEN SOURCE PARIZ"})
+    w.add_metadata({"/Title": "Instructivo del portal - OPEN SOURCE PARIZ", "/Author": "OPEN SOURCE PARIZ"})
     w.write("instructivo.pdf"); print(len(w.pages))

@@ -331,7 +331,7 @@ function crearBandeja() {
 /* ── menú (aparece con Alt) ── */
 function crearMenu() {
   const ir = (v, sub) => () => { mostrar(); aPortal("ir", v, sub); };
-  const instructivo = path.join(process.resourcesPath || RAIZ, "Instructivo-portal-OPEN-SOURCE-PARIZ.pdf");
+  const instructivo = path.join(process.resourcesPath || RAIZ, "Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf");
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: "Archivo", submenu: [
       { label: "Copia de seguridad del portal…", click: ir("settings", "portal.copia") },

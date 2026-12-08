@@ -1,26 +1,27 @@
 {
   "formato": 1,
   "proyecto": "OPEN SOURCE PARIZ",
-  "version": "1.17",
+  "version": "1.18",
   "fecha": "8 de diciembre de 2026",
   "notas": [
-    "Compatibilidad con MeshCore",
+    "Idiomas",
+    "Ortografía y nombres",
     "Pruebas"
   ],
   "portal": {
-    "version": "1.17",
+    "version": "1.18",
     "archivo": "portal-lora-mesh.html",
-    "bytes": 1304346,
-    "sha256": "0659067df7f6cc9a453f876d3713294ed4956e75b28eb18d1c39d94f7c243b83"
+    "bytes": 2357800,
+    "sha256": "ad71382dced0f878ecea4735b3a3bfd7b29570cdb8aa95314105973c3db93e80"
   },
   "android": {
-    "version": "1.17",
-    "archivo": "OPEN-SOURCE-PARIZ-app-1.17.apk",
-    "bytes": 624116,
-    "sha256": "f06ffc26fd1aa3635a474e9edf5016a61491025fee5e51c93fc3de6b6104e195"
+    "version": "1.18",
+    "archivo": "OPEN-SOURCE-PARIZ-app-1.18.apk",
+    "bytes": 857588,
+    "sha256": "ff83081cc13f2cd0b25aeb9c510f5e8df33928857759e115a6beef62682d90a1"
   },
   "windows": {
-    "version": "1.17.0",
+    "version": "1.18.0",
     "pagina": "https://github.com/parizeliseo/RED-LORA-MESH#descargar-y-usar"
   },
   "minimos": {

@@ -18,7 +18,8 @@ import FIELD_META from "./meta.json";
 import qrcode from "qrcode-generator";
 import jsQR from "jsqr";
 import { MeshCore, abrirSerie, abrirBLE, bytesTexto, PUBLICO, TIPOS } from "./meshcore.js";
-const PORTAL_VER = "1.17", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
+import { iniciarIdioma, ponerIdioma, IDIOMAS, tr, locale, avance, idiomaActual } from "./i18n.js";
+const PORTAL_VER = "1.18", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
 const IS_APP = typeof window !== "undefined" && !!window.AndroidBridge; /* app de Android: Bluetooth, USB, archivos e impresión los da el teléfono */
 const IS_DESK = typeof window !== "undefined" && !!window.__escritorio; /* aplicación de Windows: red, puente MQTT, avisos e impresión los da el programa */
 const ESC = () => (IS_DESK ? window.__escritorio : null);
@@ -36,6 +37,7 @@ function el(tag, props = {}, ...kids) {
     if (k === "class") n.className = v;
     else if (k.startsWith("on")) n.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === "style" && typeof v === "string") n.style.cssText = v;
+    else if (k === "translate") n.setAttribute("translate", v === "no" ? "no" : "yes"); /* la propiedad translate es booleana: «no» la dejaría en «yes» */
     else if (k in n) n[k] = v;
     else n.setAttribute(k, v === true ? "" : v);
   }
@@ -71,12 +73,12 @@ function ago(sec) {
 }
 /* Intl.DateTimeFormat es caro de crear: se arma uno solo por formato y se reutiliza. */
 const DTF = {};
-const dtf = (k, o) => (DTF[k] || (DTF[k] = new Intl.DateTimeFormat("es-AR", o)));
+const dtf = (k, o) => { const c = k + "|" + locale(); return DTF[c] || (DTF[c] = new Intl.DateTimeFormat(locale(), o)); };
 const dayKey = (d) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
 const dayCache = new Map();
 const hhmm = (ms) => dtf("hm", { hour: "2-digit", minute: "2-digit" }).format(ms);
 const dayLbl = (ms) => { /* además se memoriza por día: en una lista larga hay miles de mensajes y pocos días */
-  const k = dayKey(new Date(ms)); let v = dayCache.get(k);
+  const k = locale() + dayKey(new Date(ms)); let v = dayCache.get(k);
   if (v === undefined) { v = dtf("day", { weekday: "short", day: "2-digit", month: "short" }).format(ms); if (dayCache.size > 400) dayCache.clear(); dayCache.set(k, v); }
   return v;
 };
@@ -1085,7 +1087,7 @@ function openSchedDialog() {
   const drawList = () => {
     const items = S.sched.filter((x) => x.st !== "cancel").sort((a, b) => a.at - b.at).slice(-30);
     listBox.replaceChildren(...(items.length ? items.map((x) => el("div", { class: "sitem " + x.st },
-      el("div", { class: "sit" }, el("b", {}, new Date(x.at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })), el("small", {}, " · " + convTitle(x.conv) + " · " + ({ wait: "esperando la hora", late: "vencido (nodo sin conexión)", sent: "enviado " + hhmm(x.sentAt || x.at) })[x.st]), el("div", { class: "tx" }, x.text)),
+      el("div", { class: "sit" }, el("b", {}, new Date(x.at).toLocaleString(locale(), { dateStyle: "short", timeStyle: "short" })), el("small", {}, " · " + convTitle(x.conv) + " · " + ({ wait: "esperando la hora", late: "vencido (nodo sin conexión)", sent: "enviado " + hhmm(x.sentAt || x.at) })[x.st]), el("div", { class: "tx", translate: "no" }, x.text)),
       x.st === "late" ? el("button", { class: "mini", onclick: () => { schedFire(x); drawList(); } }, "Enviar ahora") : null,
       el("button", { class: "mini danger", onclick: () => { S.sched = S.sched.filter((y) => y !== x); saveSched(); drawList(); } }, x.st === "sent" ? "Quitar" : "Cancelar"))) : [el("div", { class: "muted pad" }, "No hay mensajes programados")]));
   };
@@ -1098,7 +1100,7 @@ function openSchedDialog() {
         if (!t) return toast("Escribí el mensaje", "err");
         if (new TextEncoder().encode(t).length > 200) return toast("El mensaje supera los 200 bytes", "err");
         if (!at || at < Date.now() + 5000) return toast("Elegí una hora futura", "err");
-        schedAdd(t, at, conv); tx.value = ""; toast("Mensaje programado para las " + hhmm(at) + " del " + new Date(at).toLocaleDateString("es-AR"), "ok"); drawList();
+        schedAdd(t, at, conv); tx.value = ""; toast("Mensaje programado para las " + hhmm(at) + " del " + new Date(at).toLocaleDateString(locale()), "ok"); drawList();
       } }, "Programar")),
     el("div", { class: "blkh" }, "Programados"), listBox));
   drawList(); document.body.append(dlg);
@@ -1357,7 +1359,7 @@ function nodeStatus(n) {
   const isMe = n.num === S.me;
   /* un nodo de radio que se calla parpadea; uno que llega por Internet y se calla es lo normal
      (son cientos y entran y salen todo el tiempo): queda en rojo, pero quieto */
-  if (!isMe && n.lastHeard && now - n.lastHeard > c.downMin * 60) return { k: "down", why: ["Sin señal hace " + ago(n.lastHeard)], blink: !n.viaMqtt };
+  if (!isMe && n.lastHeard && now - n.lastHeard > c.downMin * 60) return { k: "down", why: ["Sin señal " + ago(n.lastHeard)], blink: !n.viaMqtt };
   if (!isMe && !n.lastHeard) return { k: "unk", why: ["Todavía no se escuchó"] };
   if (n.battery != null && n.battery <= c.lowBat) why.push("Batería baja: " + Math.round(n.battery) + " %");
   if (!isMe && n.snr != null && n.snr <= c.weakSnr) why.push("Señal débil: SNR " + n.snr.toFixed(1) + " dB");
@@ -1490,6 +1492,7 @@ function renderSide() {
       el("button", { class: curTh === "light" ? "on" : "", onclick: () => setTheme("light") }, icon(IC.sun), "Claro"),
       el("button", { class: curTh === "dark" ? "on" : "", onclick: () => setTheme("dark") }, icon(IC.moon), "Oscuro"),
       el("button", { class: curTh === "hc" ? "on" : "", title: "Oscuro con máximo contraste", onclick: () => setTheme("hc") }, "◐ Alto contraste"))));
+  side.append(blk("idioma", "Idioma", "", idiomaSelector()));
   side.append(el("button", { class: "panicbtn", onclick: openPanic }, el("b", {}, "🚨 EMERGENCIAS"), el("small", {}, "Botón de pánico: alerta a todos los canales")));
   const btns = el("div", { class: "sidebtns" });
   if (connected()) btns.append(el("button", { class: "btn ghost", onclick: disconnect }, "Desconectar"));
@@ -1525,6 +1528,7 @@ function ladoMeshCore(side) {
     el("button", { class: curTh === "light" ? "on" : "", onclick: () => setTheme("light") }, icon(IC.sun), "Claro"),
     el("button", { class: curTh === "dark" ? "on" : "", onclick: () => setTheme("dark") }, icon(IC.moon), "Oscuro"),
     el("button", { class: curTh === "hc" ? "on" : "", title: "Oscuro con máximo contraste", onclick: () => setTheme("hc") }, "◐ Alto contraste"))));
+  side.append(blk("idioma", "Idioma", "", idiomaSelector()));
   const btns = el("div", { class: "sidebtns" });
   btns.append(ok ? el("button", { class: "btn ghost", onclick: mcDesconectar }, "Desconectar") : el("button", { class: "btn", onclick: () => { s.tab = "msgs"; setView("meshcore"); } }, "Conectar nodo MeshCore…"));
   side.append(btns);
@@ -1857,13 +1861,13 @@ function connectScreen() {
   const CI = { serial: IC.usb, bluetooth: "M7 7l10 10-5 5V2l5 5L7 17", http: "M2 9a15 15 0 0120 0 M5 13a10 10 0 0114 0 M8.5 16.5a5 5 0 017 0 M12 20h.01" };
   const saved = conns.length ? el("div", { class: "conns" }, el("div", { class: "blkh" }, "Conexiones guardadas"),
     ...conns.map((c) => el("div", { class: "conn" }, icon(CI[c.type] || IC.usb),
-      el("div", { class: "cn" }, el("b", {}, c.name || CONN_NAME[c.type]), el("small", {}, CONN_NAME[c.type] + (c.address ? " · " + c.address + (c.tls ? " (HTTPS)" : "") : "") + (c.last ? " · último uso " + new Date(c.last).toLocaleDateString("es-AR") : ""))),
+      el("div", { class: "cn" }, el("b", {}, c.name || CONN_NAME[c.type]), el("small", {}, CONN_NAME[c.type] + (c.address ? " · " + c.address + (c.tls ? " (HTTPS)" : "") : "") + (c.last ? " · último uso " + new Date(c.last).toLocaleDateString(locale()) : ""))),
       el("button", { class: "btn", onclick: () => reconnectKnown(false, c) }, "Conectar"),
       el("button", { class: "btn ghost", title: "Quitar de la lista", onclick: () => forgetConn(c.id) }, "Quitar")))) : null;
   return el("div", { class: "connect" },
     el("div", { class: "cc" },
       el("div", { class: "bigico" }, icon("M12 3v10 M8 7l4-4 4 4 M6 13h12v3a3 3 0 01-3 3H9a3 3 0 01-3-3z")),
-      el("div", { class: "ecoconn" }, el("small", { class: "muted" }, "¿Con qué red trabajás?"), ecoSelector("big")),
+      el("div", { class: "ecoconn" }, el("small", { class: "muted" }, "¿Con qué red trabajás?"), ecoSelector("big"), idiomaSelector("conn")),
       el("h1", {}, "Conectá tu módulo LoRa Mesh"),
       el("p", { class: "muted" }, "Elegí cómo se conecta tu nodo: por cable USB, por Bluetooth o por la red (WiFi o cable de red / LAN)."),
       el("div", { class: "actions" },
@@ -2057,7 +2061,7 @@ function msgEl(x) {
   const left = x.st === "retry" ? Math.max(0, Math.ceil(((x.retryAt || 0) - Date.now()) / 1000)) : 0;
   const stTxt = x.mine ? (x.st === "pending" ? "enviando…" : x.st === "ok" ? (x.dm ? (x.verif ? "entrega verificada ✓✓" : "entregado ✓") : "enviado ✓") : x.st === "retry" ? "no se pudo enviar" + (x.why ? " (" + x.why + ")" : "") + " · reintento " + ((x.job && x.job.tries || 0) + 1) + " de " + MAX_TRIES + " en " + left + " s" : "NO ENTREGADO" + (x.why ? ": " + x.why : "")) : "";
   const more = el("button", { class: "mmore", title: "Responder, reaccionar, copiar…", "aria-label": "Opciones del mensaje", onclick: (e) => { e.stopPropagation(); msgMenu(x, e.currentTarget); } }, "⋯");
-  return el("div", { class: "msg" + (x.mine ? " mine" : "") + (isAlertText(x.text) ? " alertmsg" : "") + (x.mencion ? " conmencion" : "") + (S.msgFoco != null && x.id === S.msgFoco ? " hallado" : "") }, x.mine ? null : el("span", { class: "avbtn", title: "Ver detalle del nodo", onclick: () => openNodeSheet(x.from) }, avatar(n, 32)), el("div", { class: "bub" }, more, x.mine ? null : el("b", { class: "who", onclick: () => openNodeSheet(x.from) }, nodeName(n)), x.replyTo ? quoteEl(x) : null, el("div", { class: "tx" }, textoConMenciones(x.text)), reactsEl(x), el("small", {}, hhmm(x.t) + (stTxt ? " · " + stTxt : "") + (x.mine ? upLabel(x) : x.mqtt ? " · vía MQTT" : ""), x.firmado ? el("span", { class: "firma", title: "Firmado por el nodo que lo envió: la firma se comprobó con su clave pública (firmware 2.8)" }, " · firmado ✓") : null), x.mine && x.st === "fail" ? el("div", { class: "rsnd" }, el("span", {}, "No fue entregado."), el("button", { class: "mini", onclick: () => resendNow(x, true) }, "Reenviar mensaje")) : null, x.mine && x.st === "retry" ? el("div", { class: "rsnd" }, el("button", { class: "mini", onclick: () => resendNow(x, false) }, "Reintentar ahora")) : null));
+  return el("div", { class: "msg" + (x.mine ? " mine" : "") + (isAlertText(x.text) ? " alertmsg" : "") + (x.mencion ? " conmencion" : "") + (S.msgFoco != null && x.id === S.msgFoco ? " hallado" : "") }, x.mine ? null : el("span", { class: "avbtn", title: "Ver detalle del nodo", onclick: () => openNodeSheet(x.from) }, avatar(n, 32)), el("div", { class: "bub" }, more, x.mine ? null : el("b", { class: "who", onclick: () => openNodeSheet(x.from) }, nodeName(n)), x.replyTo ? quoteEl(x) : null, el("div", { class: "tx", translate: "no" }, textoConMenciones(x.text)), reactsEl(x), el("small", {}, hhmm(x.t) + (stTxt ? " · " + stTxt : "") + (x.mine ? upLabel(x) : x.mqtt ? " · vía MQTT" : ""), x.firmado ? el("span", { class: "firma", title: "Firmado por el nodo que lo envió: la firma se comprobó con su clave pública (firmware 2.8)" }, " · firmado ✓") : null), x.mine && x.st === "fail" ? el("div", { class: "rsnd" }, el("span", {}, "No fue entregado."), el("button", { class: "mini", onclick: () => resendNow(x, true) }, "Reenviar mensaje")) : null, x.mine && x.st === "retry" ? el("div", { class: "rsnd" }, el("button", { class: "mini", onclick: () => resendNow(x, false) }, "Reintentar ahora")) : null));
 }
 /* ───────────────────────── buscar en los mensajes ─────────────────────────
    Se guardan hasta 4000 mensajes: sin buscador no hay forma de volver a encontrar algo que
@@ -2360,7 +2364,7 @@ function viewConsole(m) {
 function renderLog() {
   const box = $("#logbox"); if (!box) return;
   box.replaceChildren(el("table", { class: "tbl mono" }, el("thead", {}, el("tr", {}, ["Hora", "De", "Para", "Tipo", "SNR", "RSSI"].map((h) => el("th", {}, h)))),
-    el("tbody", {}, S.logs.slice(-200).reverse().map((l) => el("tr", {}, el("td", {}, new Date(l.t).toLocaleTimeString("es-AR")), el("td", {}, nameOf(l.from)), el("td", {}, l.to === 0xffffffff ? "Todos" : nameOf(l.to)), el("td", {}, l.port), el("td", {}, l.snr ? l.snr.toFixed(1) : "—"), el("td", {}, l.rssi || "—"))))));
+    el("tbody", {}, S.logs.slice(-200).reverse().map((l) => el("tr", {}, el("td", {}, new Date(l.t).toLocaleTimeString(locale())), el("td", {}, nameOf(l.from)), el("td", {}, l.to === 0xffffffff ? "Todos" : nameOf(l.to)), el("td", {}, l.port), el("td", {}, l.snr ? l.snr.toFixed(1) : "—"), el("td", {}, l.rssi || "—"))))));
 }
 
 /* ───────────────────────── telemetría ───────────────────────── */
@@ -2653,7 +2657,7 @@ function drawTeleChart() {
     const ink = css("--ink"), mut = css("--mut"), line = css("--line"), acc = css("--acc"), bg = css("--bg");
     g.clearRect(0, 0, W, H); g.font = "11px system-ui,sans-serif";
     g.lineJoin = "round"; g.lineCap = "round"; g.setLineDash([]);
-    if (!pts.length) { g.fillStyle = mut; g.textAlign = "left"; g.fillText("Sin datos en este rango de tiempo.", 16, 28); return; }
+    if (!pts.length) { g.fillStyle = mut; g.textAlign = "left"; g.fillText(tr("Sin datos en este rango de tiempo."), 16, 28); return; }
     const vs = pts.map((p) => p.v); let lo = Math.min(...vs), hi = Math.max(...vs); if (lo === hi) { lo -= 1; hi += 1; }
     const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
     const L = 56, R = 14, T = 12, B = 26, pw = W - L - R, ph = H - T - B;
@@ -2662,7 +2666,7 @@ function drawTeleChart() {
     g.strokeStyle = line; g.fillStyle = mut; g.textAlign = "right"; g.lineWidth = 1;
     for (let i = 0; i <= 4; i++) { const v = lo + ((hi - lo) * i) / 4, y = Math.round(vy(v)) + .5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText((hi - lo) > 20 ? v.toFixed(0) : (hi - lo) > 2 ? v.toFixed(1) : v.toFixed(2), L - 6, y + 4); }
     g.textAlign = "center";
-    for (let i = 0; i <= 4; i++) { const t = t0 + ((t1 - t0) * i) / 4, d = new Date(t); g.fillText(t1 - t0 > 86400000 ? d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" }) : d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }), tx(t), H - 8); }
+    for (let i = 0; i <= 4; i++) { const t = t0 + ((t1 - t0) * i) / 4, d = new Date(t); g.fillText(t1 - t0 > 86400000 ? d.toLocaleDateString(locale(), { day: "2-digit", month: "2-digit" }) : d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }), tx(t), H - 8); }
     // la línea del dato, cortada donde no hubo muestras
     g.strokeStyle = acc; g.lineWidth = 2;
     let ini = 0;
@@ -2687,7 +2691,7 @@ function drawTeleChart() {
     g.beginPath(); g.arc(ux, uy, 4, 0, 7); g.fill();
     g.strokeStyle = bg; g.lineWidth = 2; g.beginPath(); g.arc(ux, uy, 4, 0, 7); g.stroke();
     if (hover) {
-      const x = tx(hover.t), y = vy(hover.v), txt = new Date(hover.t).toLocaleString("es-AR") + " · " + fmtTele(k, hover.v);
+      const x = tx(hover.t), y = vy(hover.v), txt = new Date(hover.t).toLocaleString(locale()) + " · " + fmtTele(k, hover.v);
       g.save(); g.setLineDash([2, 3]); g.strokeStyle = mut; g.lineWidth = 1;
       g.beginPath(); g.moveTo(Math.round(x) + .5, T); g.lineTo(Math.round(x) + .5, T + ph); g.stroke(); g.restore();
       g.fillStyle = ink; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill();
@@ -3337,7 +3341,7 @@ function drawMap() {
     g.fillStyle = "#a855f7"; g.fill(rombo); g.lineWidth = 1.5; g.strokeStyle = "#fff"; g.stroke(rombo);
   }
   S.map.visPrev = any; S.map.blink = blink; mapStatChips();
-  if (!any && L.nodes) { g.fillStyle = css("--mut"); g.font = "14px system-ui,sans-serif"; g.textAlign = "left"; g.fillText("Ningún nodo informó su posición todavía.", 20, 30); }
+  if (!any && L.nodes) { g.fillStyle = css("--mut"); g.font = "14px system-ui,sans-serif"; g.textAlign = "left"; g.fillText(tr("Ningún nodo informó su posición todavía."), 20, 30); }
   showInfo(); { const ib = $("#mapinfo"); if (ib) [...ib.childNodes].forEach((x) => x.nodeType === 3 && /^(null|undefined)+$/.test(x.textContent) && x.remove()); } showLegend(); mapAttribution();
 }
 let mapStatFirma = "";
@@ -3529,8 +3533,8 @@ function buildReport(o) {
     if (lora) h += `<div class="grid2">${kv([
       ["Región", enumName(C.Config_LoRaConfig_RegionCode, lora.region)], ["Preset de módem", lora.usePreset ? enumName(C.Config_LoRaConfig_ModemPreset, lora.modemPreset) : "Parámetros manuales"],
       ["Límite de saltos", lora.hopLimit], ["Transmisión habilitada", yn(lora.txEnabled)], ["Potencia de TX", lora.txPower ? lora.txPower + " dBm" : "Máxima permitida"],
-      ["Slot de frecuencia", lora.channelNum || "Automático"], ["Offset de frecuencia", lora.frequencyOffset ? lora.frequencyOffset + " MHz" : undefined],
-    ])}${kv([["Ignorar paquetes MQTT", yn(lora.ignoreMqtt)], ["Permitir subir a MQTT", yn(lora.configOkToMqtt)], ["Ganancia RX reforzada", yn(lora.sx126xRxBoostedGain)], ["Ignorar duty cycle", yn(lora.overrideDutyCycle)]])}</div>`;
+      ["Canal de frecuencia", lora.channelNum || "Automático"], ["Corrección de frecuencia", lora.frequencyOffset ? lora.frequencyOffset + " MHz" : undefined],
+    ])}${kv([["Ignorar paquetes MQTT", yn(lora.ignoreMqtt)], ["Permitir subir a MQTT", yn(lora.configOkToMqtt)], ["Ganancia de recepción aumentada", yn(lora.sx126xRxBoostedGain)], ["Ignorar el límite de ciclo de trabajo", yn(lora.overrideDutyCycle)]])}</div>`;
     const chs = S.channels.map((c, i) => [c, i]).filter(([c, i]) => c && c.role !== 0 && (o.scope === "dm" ? false : o.scope === "cur" ? (S.conv.startsWith("ch") ? i === +S.conv.slice(2) : false) : true));
     if (chs.length) h += `<h3>Canales</h3><table class="tbl"><tr><th>#</th><th>Nombre</th><th>Rol</th><th>Cifrado</th><th>MQTT subir / bajar</th><th>Posición</th><th class="r">Mensajes</th></tr>${chs.map(([c, i]) => `<tr><td>${i}</td><td class="nw"><b>${esc(chName(i))}</b></td><td class="nw">${["Desactivado", "Primario", "Secundario"][c.role]}</td><td>${esc(pskKind(c))}</td><td class="nw">${yn(c.settings && c.settings.uplinkEnabled)} / ${yn(c.settings && c.settings.downlinkEnabled)}</td><td class="nw">${c.settings && c.settings.moduleSettings && c.settings.moduleSettings.positionPrecision ? c.settings.moduleSettings.positionPrecision + " bits" : "No comparte"}</td><td class="r">${msgs.filter((m) => !m.dm && m.ch === i).length}</td></tr>`).join("")}</table><p class="note">Por seguridad el informe no incluye las claves de los canales.</p>`;
     h += `</section>`;
@@ -4133,7 +4137,7 @@ const SUBTXT = { lora: ["Ajustes de la red", "Opciones de la malla LoRa. Con fir
 
 // Etiquetas en español: [título, descripción]
 const L = {
-  region: ["Región", "Debe coincidir con tu país. Argentina: ANZ (915 MHz) según ENACOM. Sin región el nodo no transmite."], usePreset: ["Usar preset de módem", "Usa un preset predefinido en lugar de parámetros manuales"], modemPreset: ["Preset de módem", "Compromiso entre alcance y velocidad (LONG_FAST es el estándar)"], bandwidth: ["Ancho de banda (kHz)", "Solo si no usás preset"], spreadFactor: ["Spreading factor", "Solo si no usás preset"], codingRate: ["Coding rate", "Solo si no usás preset"], frequencyOffset: ["Offset de frecuencia (MHz)", "Corrección de cristal"], hopLimit: ["Límite de saltos", "Número máximo de saltos (3 es lo recomendado, máx. 7)"], txEnabled: ["Transmisión habilitada", "Desactivalo para solo escuchar"], txPower: ["Potencia de TX (dBm)", "0 = máxima permitida por el hardware/región"], channelNum: ["Slot de frecuencia", "Número de canal de frecuencia LoRa (0 = automático)"], overrideDutyCycle: ["Ignorar duty cycle", "Úsalo solo si la normativa local lo permite"], sx126xRxBoostedGain: ["Ganancia RX reforzada", "Mejora la sensibilidad en chips SX126x"], overrideFrequency: ["Frecuencia fija (MHz)", "0 = desactivado"], paFanDisabled: ["Desactivar ventilador del PA", ""], ignoreIncoming: ["Ignorar nodos (lista)", ""], ignoreMqtt: ["Ignorar paquetes MQTT", "No reenviar mensajes MQTT sobre la malla"], configOkToMqtt: ["Permitir subir paquetes al MQTT", "Autoriza a otros nodos a subir tus paquetes a MQTT"],
+  region: ["Región", "Debe coincidir con tu país. Argentina: ANZ (915 MHz) según ENACOM. Sin región el nodo no transmite."], usePreset: ["Usar preset de módem", "Usa un preset predefinido en lugar de parámetros manuales"], modemPreset: ["Preset de módem", "Compromiso entre alcance y velocidad (LONG_FAST es el estándar)"], bandwidth: ["Ancho de banda (kHz)", "Solo si no usás preset"], spreadFactor: ["Factor de dispersión", "Solo si no usás preset"], codingRate: ["Tasa de codificación", "Solo si no usás preset"], frequencyOffset: ["Corrección de frecuencia (MHz)", "Corrección de cristal"], hopLimit: ["Límite de saltos", "Número máximo de saltos (3 es lo recomendado, máx. 7)"], txEnabled: ["Transmisión habilitada", "Desactivalo para solo escuchar"], txPower: ["Potencia de TX (dBm)", "0 = máxima permitida por el hardware/región"], channelNum: ["Canal de frecuencia", "Número de canal de frecuencia LoRa (0 = automático)"], overrideDutyCycle: ["Ignorar el límite de ciclo de trabajo", "Usalo solo si la norma local lo permite"], sx126xRxBoostedGain: ["Ganancia de recepción aumentada", "Mejora la sensibilidad en chips SX126x"], overrideFrequency: ["Frecuencia fija (MHz)", "0 = desactivado"], paFanDisabled: ["Desactivar ventilador del PA", ""], ignoreIncoming: ["Ignorar nodos (lista)", ""], ignoreMqtt: ["Ignorar paquetes MQTT", "No reenviar mensajes MQTT sobre la malla"], configOkToMqtt: ["Permitir subir paquetes al MQTT", "Autoriza a otros nodos a subir tus paquetes a MQTT"],
   role: ["Rol del dispositivo", "CLIENT es lo normal; ROUTER solo para nodos fijos bien ubicados"], rebroadcastMode: ["Modo de retransmisión", "Qué paquetes reenvía este nodo"], nodeInfoBroadcastSecs: ["Intervalo de info de nodo (s)", "Cada cuánto anuncia su nombre/info (mínimo 3 h)"], serialEnabled: ["Consola serie habilitada", ""], doubleTapAsButtonPress: ["Doble toque como botón", ""], disableTripleClick: ["Desactivar triple clic", ""], tzdef: ["Zona horaria (POSIX)", "Ej.: <-03>3 para Argentina"], ledHeartbeatDisabled: ["Apagar LED de latido", ""], buzzerMode: ["Modo del buzzer", ""], buttonGpio: ["GPIO del botón", ""], buzzerGpio: ["GPIO del buzzer", ""],
   positionBroadcastSecs: ["Intervalo de difusión de posición (s)", "0 = valor por defecto (15 min)"], positionBroadcastSmartEnabled: ["Difusión inteligente", "Envía más seguido solo cuando te movés"], broadcastSmartMinimumDistance: ["Distancia mínima (m)", ""], broadcastSmartMinimumIntervalSecs: ["Intervalo mínimo (s)", ""], fixedPosition: ["Posición fija", "Usa la posición guardada y desactiva el GPS"], gpsMode: ["Modo GPS", "Habilitado / Deshabilitado / No presente"], gpsUpdateInterval: ["Intervalo de actualización GPS (s)", ""], gpsAttemptTime: ["Tiempo de intento GPS (s)", ""], positionFlags: ["Flags de posición", "Máscara de bits de campos a enviar"], rxGpio: ["GPIO RX del GPS", ""], txGpio: ["GPIO TX del GPS", ""], gpsEnGpio: ["GPIO de enable del GPS", ""],
   isPowerSaving: ["Modo ahorro de energía", "Para nodos con batería/solar: apaga BT y duerme"], onBatteryShutdownAfterSecs: ["Apagar con batería tras (s)", ""], waitBluetoothSecs: ["Espera de Bluetooth (s)", ""], sdsSecs: ["Super deep sleep (s)", ""], lsSecs: ["Light sleep (s)", ""], minWakeSecs: ["Despertar mínimo (s)", ""], adcMultiplierOverride: ["Multiplicador ADC", "Calibración de la lectura de batería"],
@@ -4603,7 +4607,7 @@ async function copiaRestaurar(file) {
   const claves = Object.keys(c.datos).filter((k) => k.startsWith("meshportal:") && typeof c.datos[k] === "string");
   if (!claves.length) { toast("La copia está vacía.", "err"); return; }
   const r = copiaResumen(c);
-  const cuando = c.creada ? new Date(c.creada).toLocaleString("es-AR") : "fecha desconocida";
+  const cuando = c.creada ? new Date(c.creada).toLocaleString(locale()) : "fecha desconocida";
   if (!confirm("¿Restaurar esta copia?\n\nCreada: " + cuando + (c.origen ? " · desde " + c.origen : "") + "\nTrae " + r.msgs + " mensajes, " + r.nodos + " nodos y " + claves.length + " grupos de ajustes.\n\nReemplaza todo lo que el portal tiene guardado en este equipo. Lo que hay en el nodo no se toca. El portal se vuelve a abrir al terminar.")) return;
   try {
     await ALM.listo;
@@ -5315,7 +5319,8 @@ function tickClock() {
   u.textContent = p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()) + (seg ? ":" + p2(d.getUTCSeconds()) : "");
   l.textContent = p2(d.getHours()) + ":" + p2(d.getMinutes()) + (seg ? ":" + p2(d.getSeconds()) : "");
   c.querySelector(".cz").textContent = utcOff(d);
-  c.title = "Hora UTC: " + DIAS[d.getUTCDay()] + " " + p2(d.getUTCDate()) + "/" + p2(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear() + " " + u.textContent + "\nHora local (" + utcOff(d) + "): " + DIAS[d.getDay()] + " " + p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear() + " " + l.textContent + "\nSale del reloj de esta computadora.";
+  const dia = (utc) => { try { return d.toLocaleDateString(locale(), { weekday: "short", timeZone: utc ? "UTC" : undefined }); } catch (e) { return DIAS[utc ? d.getUTCDay() : d.getDay()]; } };
+  c.title = tr("Hora UTC") + ": " + dia(true) + " " + p2(d.getUTCDate()) + "/" + p2(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear() + " " + u.textContent + "\n" + tr("Hora local") + " (" + utcOff(d) + "): " + dia(false) + " " + p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear() + " " + l.textContent + "\n" + tr("Sale del reloj de esta computadora.");
 }
 setInterval(() => { if (!document.hidden) tickClock(); }, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { tickClock(); scheduleRefresh("all"); } });
@@ -5645,7 +5650,7 @@ function sysNotify(kind, conv, title, text) {
   if (kind === "ch" && !c.ch) return;
   if (!appHidden()) return; /* con el portal a la vista alcanza con el sonido y el contador */
   if (kind !== "alerta" && inQuiet(sndCfg().quiet)) return;
-  text = String(text || "").slice(0, 300);
+  text = tr(String(text || "").slice(0, 300)); title = tr(title);
   if (IS_APP && window.AndroidBridge.notify) { try { window.AndroidBridge.notify(kind, conv, title, text); } catch (e) {} return; }
   if (IS_DESK && ESC().aviso) { try { ESC().aviso(kind, conv, title, text); } catch (e) {} return; }
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -5983,7 +5988,7 @@ function msgInfo(x) {
     x.id > 0 ? ["Identificador", "!" + hex8(x.id)] : null,
   ].filter(Boolean);
   const dlg = el("div", { class: "modal", onclick: (e) => e.target === dlg && dlg.remove() },
-    el("div", { class: "mbox" }, el("h3", {}, "Detalles del mensaje"), el("div", { class: "tx muted", style: "margin-bottom:10px" }, textoConMenciones(x.text)),
+    el("div", { class: "mbox" }, el("h3", {}, "Detalles del mensaje"), el("div", { class: "tx muted", translate: "no", style: "margin-bottom:10px" }, textoConMenciones(x.text)),
       el("div", { class: "kvgrid" }, ...kv.flatMap(([k, v]) => [el("span", { class: "muted" }, k), el("span", {}, v)])),
       el("div", { class: "mfoot" }, el("button", { class: "btn", onclick: () => dlg.remove() }, "Cerrar"))));
   document.body.append(dlg);
@@ -6085,7 +6090,7 @@ function openOfflineDialog() {
   const go = el("button", { class: "btn" }, "Descargar");
   const upd = () => {
     const { jobs } = zoneTiles(layers, ctr, o.km, o.z0, o.z1), mb = (jobs.length * TILE_KB) / 1024;
-    est.replaceChildren(el("b", {}, jobs.length.toLocaleString("es-AR") + " teselas"), el("span", {}, " · unos " + (mb < 1 ? Math.max(0.1, mb).toFixed(1) : Math.round(mb)) + " MB"), jobs.length > MAXT ? el("div", { class: "warnbox" }, "Es demasiado (máx. " + MAXT.toLocaleString("es-AR") + "): achicá el radio o el zoom máximo.") : el("span"));
+    est.replaceChildren(el("b", {}, jobs.length.toLocaleString(locale()) + " teselas"), el("span", {}, " · unos " + (mb < 1 ? Math.max(0.1, mb).toFixed(1) : Math.round(mb)) + " MB"), jobs.length > MAXT ? el("div", { class: "warnbox" }, "Es demasiado (máx. " + MAXT.toLocaleString(locale()) + "): achicá el radio o el zoom máximo.") : el("span"));
     go.disabled = jobs.length > MAXT || !jobs.length || !!dlRun;
   };
   const numIn2 = (k, min, max, step = 1) => el("input", { class: "inp", type: "number", min, max, step, value: o[k], style: "width:90px", oninput: (e) => { const v = +e.target.value; if (isFinite(v)) { o[k] = clamp(v, min, max); if (o.z1 < o.z0) o.z1 = o.z0; upd(); } } });
@@ -6093,7 +6098,7 @@ function openOfflineDialog() {
   const drawZones = () => {
     const l = zonesGet();
     zl.replaceChildren(l.length ? el("b", {}, "Zonas guardadas") : el("small", { class: "muted" }, "Todavía no guardaste zonas."),
-      ...l.slice().reverse().map((z) => el("div", { class: "zrow" }, el("div", {}, el("b", {}, z.name), el("small", {}, " · " + z.km + " km · zoom " + z.z0 + "–" + z.z1 + " · " + z.n.toLocaleString("es-AR") + " teselas · " + new Date(z.t).toLocaleDateString("es-AR"))),
+      ...l.slice().reverse().map((z) => el("div", { class: "zrow" }, el("div", {}, el("b", {}, z.name), el("small", {}, " · " + z.km + " km · zoom " + z.z0 + "–" + z.z1 + " · " + z.n.toLocaleString(locale()) + " teselas · " + new Date(z.t).toLocaleDateString(locale()))),
         el("div", { class: "chips" }, el("button", { class: "mini", onclick: () => { const o2 = origin(), p = proj(z.lat, z.lon, o2); S.map.cx = p.x; S.map.cy = p.y; S.map.fitted = true; S.map.mpp = (156543.03392 * Math.cos((z.lat * Math.PI) / 180)) / 2 ** (z.z0 + 1); dlg.remove(); drawMap(); } }, "Ir"),
           el("button", { class: "mini", disabled: !!dlRun, onclick: () => { Object.assign(o, { km: z.km, z0: z.z0, z1: z.z1, name: z.name }); dlg.remove(); dlZone({ lat: z.lat, lon: z.lon }, o, layers); } }, "Actualizar"),
           el("button", { class: "mini danger", onclick: () => { zonesSave(zonesGet().filter((x) => x.id !== z.id)); drawZones(); } }, "Quitar de la lista")))));
@@ -6119,9 +6124,9 @@ async function dlZone(ctr, o, layers, ui = {}) {
   const { jobs } = zoneTiles(layers, ctr, o.km, o.z0, o.z1), total = jobs.length;
   const run = (dlRun = { cancel: false, done: 0, fail: 0, have: 0 });
   if (ui.go) ui.go.disabled = true; if (ui.prog) ui.prog.style.display = "";
-  const show = () => { const p = Math.round((run.done / Math.max(1, total)) * 100); if (ui.prog) ui.prog.firstChild.style.width = p + "%"; if (ui.ptxt) ui.ptxt.textContent = `${run.done.toLocaleString("es-AR")} de ${total.toLocaleString("es-AR")} (${p} %) · ya estaban: ${run.have} · fallaron: ${run.fail}`; const bt = $("#dlbtn"); if (bt) bt.textContent = `Descargando… ${p} %`; };
+  const show = () => { const p = Math.round((run.done / Math.max(1, total)) * 100); if (ui.prog) ui.prog.firstChild.style.width = p + "%"; if (ui.ptxt) ui.ptxt.textContent = `${run.done.toLocaleString(locale())} de ${total.toLocaleString(locale())} (${p} %) · ya estaban: ${run.have} · fallaron: ${run.fail}`; const bt = $("#dlbtn"); if (bt) bt.textContent = `Descargando… ${p} %`; };
   const worker = async () => { while (jobs.length && !run.cancel) { const [l, z, x, y] = jobs.shift(); const key = l.id + "/" + z + "/" + x + "/" + y; try { if (await tileGetDB(key)) run.have++; else await tilePutDB(key, await fetchTileBlob(l, z, x, y)); } catch (e) { run.fail++; } run.done++; if (run.done % 10 === 0 || !jobs.length) show(); } };
-  toast("Descargando mapa: " + total.toLocaleString("es-AR") + " teselas…");
+  toast("Descargando mapa: " + total.toLocaleString(locale()) + " teselas…");
   await Promise.all(Array.from({ length: 6 }, worker));
   dlRun = null; show();
   const ok = run.done - run.fail;
@@ -6210,6 +6215,11 @@ function setEco(e) {
   if (e === "lora" && S.view === "meshcore") S.view = "messages";
   toast("Ecosistema de trabajo: " + ECO_DESC[e], "ok");
   scheduleRefresh("all");
+}
+function idiomaSelector(cls) {
+  const sel = el("select", { class: "inp", translate: "no", "aria-label": tr("Idioma"), onchange: (e) => { ponerIdioma(e.target.value); scheduleRefresh("all"); if (S.view === "map") setTimeout(drawMap, 50); } },
+    ...IDIOMAS.map(([k, n]) => { const a = avance(k); return el("option", { value: k, selected: idiomaActual() === k }, n + (a < 100 ? " · " + a + " %" : "")); }));
+  return el("label", { class: "idiomasel " + (cls || "") }, icon(GLOBE), sel);
 }
 function ecoSelector(cls) {
   return el("div", { class: "seg eco " + (cls || ""), role: "radiogroup", "aria-label": "Ecosistema de trabajo" }, ...ECOS.map(([k, l]) => el("button", { class: S.eco === k ? "on" : "", role: "radio", "aria-checked": String(S.eco === k), title: ECO_DESC[k], onclick: () => setEco(k) }, l)));
@@ -6405,7 +6415,7 @@ function mcTabs() { const s = S.mc; return [["msgs", "Mensajes" + (mcSinLeer() ?
 function mcPantallaConectar() {
   let ult = null; try { ult = JSON.parse(localStorage.getItem(MC_CONN) || "null"); } catch (e) {}
   return el("div", { class: "card mcintro" },
-    S.eco === "meshcore" ? el("div", { class: "ecoconn" }, el("small", { class: "muted" }, "¿Con qué red trabajás?"), ecoSelector("big")) : null,
+    S.eco === "meshcore" ? el("div", { class: "ecoconn" }, el("small", { class: "muted" }, "¿Con qué red trabajás?"), ecoSelector("big"), idiomaSelector("conn")) : null,
     el("h3", {}, "Conectá un nodo con firmware MeshCore"),
     el("p", {}, "MeshCore es otra red LoRa en malla, con su propio firmware. Sus nodos no se hablan por aire con los de LoRa Mesh, pero desde acá podés manejar los dos a la vez y, si querés, unir un canal de cada red con el puente."),
     el("p", { class: "muted" }, "El nodo tiene que tener el firmware «Companion Radio» (para USB o para Bluetooth). Los repetidores y los servidores de sala no se conectan así."),
@@ -6459,8 +6469,8 @@ function mcPintarMsgs() {
   const abajo = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
   const EST = { pend: "enviando…", env: "enviado, esperando confirmación", ok: s.conv[0] === "c" ? "enviado ✓" : "entregado ✓✓", sinconf: "sin confirmación de entrega", error: "no salió" };
   box.replaceChildren(...(l.length ? l.map((m) => el("div", { class: "mcmsg " + m.dir + (m.puente ? " puente" : "") },
-    el("div", { class: "mcmh" }, el("b", {}, m.dir === "out" ? "Vos" : m.de || "?"), el("small", { class: "muted" }, hhmm(m.t) + (m.saltos != null && m.dir === "in" ? " · " + (m.saltos ? m.saltos + " saltos" : "directo") : "") + (m.snr != null ? " · SNR " + m.snr : ""))),
-    el("div", { class: "mctx" }, m.texto),
+    el("div", { class: "mcmh" }, m.dir === "out" ? el("b", {}, "Vos") : el("b", { translate: "no" }, m.de || "?"), el("small", { class: "muted" }, hhmm(m.t) + (m.saltos != null && m.dir === "in" ? " · " + (m.saltos ? m.saltos + " saltos" : "directo") : "") + (m.snr != null ? " · SNR " + m.snr : ""))),
+    el("div", { class: "mctx", translate: "no" }, m.texto),
     m.dir === "out" ? el("small", { class: "mcst " + (m.st || "") }, (m.puente ? "puente · " : "") + (EST[m.st] || "") + (m.st === "ok" && m.ida ? " (" + (m.ida / 1000).toFixed(1).replace(".", ",") + " s)" : "") + (m.why ? ": " + m.why : "")) : null))
     : [el("p", { class: "muted mcvacio" }, "No hay mensajes en esta conversación.")]));
   if (abajo || !box.dataset.ya) { box.scrollTop = box.scrollHeight; box.dataset.ya = "1"; }
@@ -6560,8 +6570,10 @@ function mcRedibujar() {
 }
 setInterval(() => { if (mcListo()) S.mc.cli.bateria().then((v) => { S.mc.mv = v; }).catch(() => {}); }, 5 * 60000);
 
+iniciarIdioma();
 iniciarAct();
 window.__mesh = S;
+window.__i18n = { ponerIdioma, tr, idiomaActual };
 window.__act = { ACT, actCambio, bannerAct };
 window.__ui = { setView, renderMain, startDemo, drawMap, upsertNode };
 window.__mc = { S: () => S.mc, conectar: mcConectar, desconectar: mcDesconectar, enviar: mcEnviar, puenteDesdeLm };

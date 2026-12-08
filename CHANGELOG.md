@@ -5,6 +5,39 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
 
 ---
 
+## 1.18 — 8 de diciembre de 2026
+
+### Idiomas
+
+- **Selector de idioma** en el menú lateral y en la pantalla de conexión: español de Argentina
+  (el idioma principal), inglés, chino mandarín, hindi, francés, árabe y portugués. El cambio es
+  inmediato y queda guardado. Cada idioma muestra cuánto está traducido.
+- Se traducen menús, botones, avisos, ventanas y estados; las fechas y horas siguen el formato
+  del idioma elegido. **Los mensajes, nombres de nodos, canales y contactos no se traducen.**
+- **Árabe de derecha a izquierda:** la pantalla se da vuelta (el menú queda a la derecha) y un
+  mensaje escrito en castellano se sigue leyendo de izquierda a derecha.
+- Pendiente para próximas versiones: las explicaciones largas debajo de cada ajuste del nodo,
+  la guía de antenas, los menús propios de Windows (ventana y bandeja), los avisos propios de
+  Android y los instructivos, que siguen en español.
+
+### Ortografía y nombres
+
+- Revisión de títulos y textos: los nombres de los ajustes del nodo quedaron en castellano
+  (*Factor de dispersión*, *Tasa de codificación*, *Corrección de frecuencia*, *Tiempo de
+  espera*, *Latido*, *Tasa de bits*, *Registro de depuración*, etc.) y se corrigieron errores
+  como «Configuración de elecenergía» o «Sin señal hace hace 4 h».
+- **Los instructivos en PDF cambiaron de nombre:** *Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf*,
+  *Instructivo-de-la-app-para-Android-OPEN-SOURCE-PARIZ.pdf* e
+  *Instructivo-de-la-app-para-Windows-OPEN-SOURCE-PARIZ.pdf*. Los tres suman el capítulo
+  *Idiomas*.
+
+### Pruebas
+
+- Nueva prueba `t_idiomas.py` (selector, los siete idiomas, árabe de derecha a izquierda,
+  mensajes sin traducir, fechas y elección guardada), también en la compilación automática.
+
+---
+
 ## 1.17 — 8 de diciembre de 2026
 
 ### Compatibilidad con MeshCore

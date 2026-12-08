@@ -35,10 +35,10 @@ def build(pages=None):
     for i, (t, blocks) in enumerate(CH):
         body += f"<section class='chap' id='c{i+1}'><div class='chead'><span class='cn'>{i+1}</span><h2>{t}</h2></div>" + "".join(render_block(b) for b in blocks) + "</section>"
     css = open("manual.css", encoding="utf-8").read()
-    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Instructivo de la app OPEN SOURCE PARIZ</title><style>{css}</style></head><body>
-<section class="cover"><div class="cv-top"><div class="logo">▲</div><div><b>OPEN SOURCE PARIZ</b><br><small>Sistema LoRa Mesh</small></div></div>
-<div class="cv-mid"><div class="kicker">INSTRUCTIVO DE LA APLICACIÓN</div><h1>Aplicación Android<br>LoRa Mesh</h1><p>Guía completa, paso a paso, con capturas: instalación, permisos, conexión por Bluetooth, cable USB y WiFi, mensajes, mapa sin conexión, avisos, GPS y códigos QR.</p></div>
-<div class="cv-bot"><div><b>Aplicación</b><br>versión 1.17</div><div><b>Fecha</b><br>8 de diciembre de 2026</div><div><b>Requisitos</b><br>Android 7.0 o más nuevo</div></div></section>
+    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Instructivo de la app para Android - OPEN SOURCE PARIZ</title><style>{css}</style></head><body>
+<section class="cover"><div class="cv-top"><div class="logo">▲</div><div><b>OPEN SOURCE PARIZ</b><br><small>Sistema LoRa Mesh y MeshCore</small></div></div>
+<div class="cv-mid"><div class="kicker">INSTRUCTIVO DE LA APLICACIÓN</div><h1>Aplicación para<br>Android</h1><p>Guía completa, paso a paso, con capturas: instalación, permisos, conexión por Bluetooth, cable USB y WiFi, mensajes, mapa sin conexión, avisos, GPS y códigos QR.</p></div>
+<div class="cv-bot"><div><b>Aplicación</b><br>versión 1.18</div><div><b>Fecha</b><br>8 de diciembre de 2026</div><div><b>Requisitos</b><br>Android 7.0 o más nuevo</div></div></section>
 <section class="tocp"><h2 class="toch">Contenido</h2><ol class="toc">{toc}</ol>
 <div class="howto"><b>Cómo leer este instructivo</b><p>Los números rojos de las capturas se explican en la lista numerada que está debajo de cada figura. Los recuadros <span class="tag tip">Consejo</span> <span class="tag note">Nota</span> y <span class="tag warn">Importante</span> destacan información que conviene no pasar por alto.</p></div></section>
 {body}</body></html>"""
@@ -73,5 +73,5 @@ if __name__ == "__main__":
     from pypdf import PdfReader, PdfWriter
     r = PdfReader(out); c = PdfReader("cover.pdf"); w = PdfWriter(); w.add_page(c.pages[0])
     for i in range(1, len(r.pages)): w.add_page(r.pages[i])
-    w.add_metadata({"/Title": "Instructivo de la aplicacion Android - OPEN SOURCE PARIZ", "/Author": "OPEN SOURCE PARIZ"})
+    w.add_metadata({"/Title": "Instructivo de la app para Android - OPEN SOURCE PARIZ", "/Author": "OPEN SOURCE PARIZ"})
     w.write("instructivo-app.pdf"); print(len(w.pages))

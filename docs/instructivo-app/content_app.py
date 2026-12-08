@@ -23,7 +23,7 @@ ch("Instalar la aplicación",
  ("table", ["Requisito", "Detalle"], [
    ["Android", "7.0 o más nuevo."],
    ["Nodo LoRa Mesh", "Un módulo con firmware 2.x. Se probó contra Heltec V3 con firmware 2.8."],
-   ["Archivo", "<b>OPEN-SOURCE-PARIZ-app-1.17.apk</b>. No está en Google Play: se instala desde el archivo."],
+   ["Archivo", "<b>OPEN-SOURCE-PARIZ-app-1.18.apk</b>. No está en Google Play: se instala desde el archivo."],
    ["Para cable USB", "Un adaptador <b>OTG</b> y un cable de datos (muchos cables son solo de carga)."]]),
  ("h3", "Pasos"),
  ("steps", [
@@ -34,7 +34,7 @@ ch("Instalar la aplicación",
    "Abrí la app."]),
  ("h3", "Actualizar a una versión nueva"),
  ("p", "Instalá la APK nueva encima de la anterior: los mensajes, los nodos y los ajustes se conservan. Funciona porque todas las versiones van firmadas con la misma <b>clave de firma</b>. Esa clave se entrega aparte y hay que guardarla en un lugar seguro: si se pierde, las versiones futuras ya no se van a poder instalar encima y vas a tener que desinstalar, perdiendo lo guardado en el teléfono."),
- ("note", "Para saber qué versión tenés abierta, mirá en el menú lateral, en <b>Versión del software</b>: dice <b>Portal: 1.17 (app)</b> y la fecha."),
+ ("note", "Para saber qué versión tenés abierta, mirá en el menú lateral, en <b>Versión del software</b>: dice <b>Portal: 1.18 (app)</b> y la fecha."),
 )
 
 ch("Permisos que pide y para qué",
@@ -246,7 +246,7 @@ ch("Actualizaciones automáticas",
 ch("MeshCore y ecosistema de trabajo",
  ("p", "<b>MeshCore</b> es otra red LoRa en malla, con su propio firmware (meshcore.co.uk). Sus nodos <b>no se hablan por aire</b> con los de LoRa Mesh: son dos ecosistemas distintos. Desde la versión 1.17, la aplicación también maneja nodos MeshCore con firmware <b>Companion Radio</b>, y puede unir las dos redes con un puente."),
  ("h3", "Elegir el ecosistema de trabajo"),
- ("p", "Arriba de el menú lateral (☰), en <b>Ecosistema de trabajo</b>, y también en la pantalla de conexión (<i>¿Con qué red trabajás?</i>), hay tres opciones. La elección queda guardada."),
+ ("p", "Arriba del menú lateral (☰), en <b>Ecosistema de trabajo</b>, y también en la pantalla de conexión (<i>¿Con qué red trabajás?</i>), hay tres opciones. La elección queda guardada."),
  ("ul", ["<b>LoRa Mesh:</b> todo como siempre; MeshCore no aparece.", "<b>MeshCore:</b> todo pasa a esa red: el menú muestra Mensajes, Contactos, Mapa, Nodo, Potencia y antena, los canales MeshCore y el estado del nodo MeshCore; la barra de arriba muestra el nodo MeshCore y el botón de EMERGENCIAS envía por sus canales.", "<b>Las dos:</b> se manejan los dos nodos a la vez (MeshCore queda en <i>Herramientas → MeshCore</i> y en la barra de arriba) y se puede usar el <b>puente</b>."]),
  ("h3", "Conectar el nodo MeshCore"),
  ("steps", ["El nodo tiene que tener el firmware <b>Companion Radio</b> para USB o para Bluetooth (los repetidores y los servidores de sala no se conectan así).", "Tocá <b>USB (cable)</b> o <b>Bluetooth</b>. Por Bluetooth el nodo aparece como <i>MeshCore-…</i>; el PIN de fábrica suele ser <b>123456</b> o el que muestra su pantalla.", "Al conectar se leen el nodo, los contactos y los canales, y se descargan los mensajes que esperaban en el nodo. La próxima vez está <b>Reconectar</b>."]),
@@ -258,6 +258,15 @@ ch("MeshCore y ecosistema de trabajo",
  ("p", "Con <b>Las dos</b> y un nodo de cada red conectados, en <i>MeshCore → Puente</i> se elige un canal de cada red y el sentido. Lo que se escribe en uno aparece en el otro con el nombre del autor: <b>[LM] Juan: …</b> llega a MeshCore y <b>[MC] Ana: …</b> llega a LoRa Mesh."),
  ("ul", ["Pasan solo los mensajes de canal; los directos quedan en su red.", "Sale un mensaje cada 4 segundos por lado para no saturar la radio; si se juntan más de 20, se descartan los más viejos.", "Los textos largos se recortan al máximo de cada red.", "No se reenvía lo que ya viene de un puente ni el mismo texto dos veces en 2 minutos: así no se arman vueltas aunque haya dos puentes.", "El puente funciona mientras la aplicación esté abierto con los dos nodos conectados."]),
  ("note", "Por WiFi no se puede conectar un nodo MeshCore: el navegador no puede abrir ese tipo de conexión. Usá USB o Bluetooth."),
+)
+
+ch("Idiomas",
+ ("p", "El idioma principal del sistema es el <b>español de Argentina</b>. Desde la versión 1.18 la aplicación también se puede usar en <b>inglés, chino mandarín, hindi, francés, árabe y portugués</b>."),
+ ("h3", "Cambiar el idioma"),
+ ("steps", ["Abrí el menú lateral y buscá el bloque <b>Idioma</b> (con el ícono del globo). También está en la pantalla de conexión, debajo de <i>¿Con qué red trabajás?</i>.", "Elegí el idioma de la lista. Cada uno muestra su nombre en su propia escritura y cuánto está traducido (por ejemplo <i>Français · 96 %</i>).", "El cambio es inmediato, sin volver a abrir nada, y queda guardado para la próxima vez."]),
+ ("fig", "a15_idiomas", "La aplicación en hindi", []),
+ ("h3", "Qué se traduce y qué no"),
+ ("ul", ["Se traducen los menús, botones, avisos, ventanas, estados, las fechas y las horas (que siguen el formato del idioma elegido).", "<b>No se traducen</b> los mensajes que escribe la gente, los nombres de los nodos, de los canales ni de los contactos: se ven tal como se escribieron.", "En <b>árabe</b> toda la pantalla pasa a leerse de derecha a izquierda (el menú queda a la derecha); un mensaje escrito en castellano se sigue leyendo de izquierda a derecha.", "Algunos textos largos de ayuda (las explicaciones debajo de cada ajuste del nodo y la guía de antenas) todavía están en español en los demás idiomas; se van a traducir en las próximas versiones.", "Este instructivo está en español.", "Los avisos propios de Android (permisos de Bluetooth y de ubicación, la notificación de la app abierta) siguen el idioma del teléfono o están en español."]),
 )
 
 ch("Potencia y antena",

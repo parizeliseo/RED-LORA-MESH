@@ -10,7 +10,7 @@ const aqui = dirname(fileURLToPath(import.meta.url));
 const raiz = resolve(aqui, "..");
 const portal = resolve(process.env.PORTAL || join(raiz, "..", "portal"));
 const html = join(portal, "dist", "portal-meshtastic.html");
-const pdfNombre = "Instructivo-portal-OPEN-SOURCE-PARIZ.pdf";
+const pdfNombre = "Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf";
 const pdf = resolve(process.env.INSTRUCTIVO || join(raiz, "..", "publicado", pdfNombre));
 
 if (!existsSync(join(portal, "build.mjs"))) {

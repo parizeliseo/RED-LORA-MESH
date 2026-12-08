@@ -18,6 +18,10 @@ Desde la versión 1.17 también manejan nodos **[MeshCore](https://meshcore.co.u
 *Companion Radio*, por USB o Bluetooth): se elige el **ecosistema de trabajo** (LoRa Mesh,
 MeshCore o los dos) y, con los dos, un **puente** pasa los mensajes entre un canal de cada red.
 
+El idioma principal es el **español de Argentina**; desde la 1.18 la interfaz también se puede
+usar en **inglés, chino mandarín, hindi, francés, árabe** (de derecha a izquierda) **y portugués**,
+desde el selector *Idioma* del menú lateral.
+
 ---
 
 ## Descargar y usar
@@ -27,11 +31,11 @@ Todo lo listo para usar está en [`publicado/`](publicado/):
 | Archivo | Qué es |
 |---|---|
 | [`portal-lora-mesh.html`](publicado/portal-lora-mesh.html) | El portal para PC. Un solo archivo: se abre con doble clic. |
-| [`OPEN-SOURCE-PARIZ-app-1.17.apk`](publicado/OPEN-SOURCE-PARIZ-app-1.17.apk) | La aplicación Android (7.0 o más nuevo). |
+| [`OPEN-SOURCE-PARIZ-app-1.18.apk`](publicado/OPEN-SOURCE-PARIZ-app-1.18.apk) | La aplicación Android (7.0 o más nuevo). |
 | [`actualizacion.json`](publicado/actualizacion.json) | El aviso que consultan las aplicaciones y el portal para actualizarse solos. |
-| [`Instructivo-portal-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-portal-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo del portal, con capturas. |
-| [`Instructivo-app-Android-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-app-Android-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación. |
-| [`Instructivo-app-Windows-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-app-Windows-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación para Windows: instalación y uso, paso a paso. |
+| [`Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-del-portal-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo del portal, con capturas. |
+| [`Instructivo-de-la-app-para-Android-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-de-la-app-para-Android-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación. |
+| [`Instructivo-de-la-app-para-Windows-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-de-la-app-para-Windows-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación para Windows: instalación y uso, paso a paso. |
 
 **En la computadora:** descargá el `.html`, abrilo con **Chrome, Edge, Brave u Opera**
 y conectá el nodo. Para conectarte **por red (WiFi o LAN)** sirve cualquier navegador,

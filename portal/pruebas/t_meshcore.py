@@ -76,9 +76,9 @@ try:
         chequeo("el mapa abre con solo MeshCore y dibuja sus contactos", pg.query_selector("#mapc") is not None and "Contactos MeshCore" in pg.inner_text("#maplayers"))
         # historial guardado
         pg.wait_for_timeout(1200)
-        pg.reload(); pg.wait_for_timeout(800)
-        pg.evaluate("() => window.__ui.setView('meshcore')"); pg.wait_for_timeout(200)
-        chequeo("recuerda el último nodo para reconectar", "Reconectar «Base Bariloche»" in pg.inner_text("#main") or "Reconectar «Base Frey»" in pg.inner_text("#main"))
+        pg.reload(); esperar(pg, "() => !!(window.__ui && window.__mc)", 8000)
+        pg.evaluate("() => window.__ui.setView('meshcore')"); pg.wait_for_timeout(300)
+        chequeo("recuerda el último nodo para reconectar", esperar(pg, "() => /Reconectar «Base (Bariloche|Frey)»/.test(document.querySelector('#main').innerText)", 8000), pg.inner_text("#main")[:200])
         pg.click("#main button:has-text('Bluetooth')")
         chequeo("se conecta por Bluetooth (servicio UART de Nordic)", esperar(pg, "() => window.__mc.S().est === 'ok'") and pg.evaluate(F + ".via") == "bt")
         chequeo("pide el servicio de MeshCore al elegir el equipo", "6e400001" in str(pg.evaluate(F + ".pedidoBT")))

@@ -54,8 +54,8 @@ def build(pages=None):
     for i, (t, blocks) in enumerate(CH):
         body += f"<section class='chap' id='c{i+1}'><div class='chead'><span class='cn'>{i+1}</span><h2>{t}</h2></div>" + "".join(render_block(b) for b in blocks) + "</section>"
     css = open("manual.css", encoding="utf-8").read() + "figure img{max-height:118mm}"
-    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Instructivo de la aplicación para Windows - OPEN SOURCE PARIZ</title><style>{css}</style></head><body>
-<section class="cover"><div class="cv-top"><div class="logo">▲</div><div><b>OPEN SOURCE PARIZ</b><br><small>Sistema LoRa Mesh</small></div></div>
+    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Instructivo de la app para Windows - OPEN SOURCE PARIZ</title><style>{css}</style></head><body>
+<section class="cover"><div class="cv-top"><div class="logo">▲</div><div><b>OPEN SOURCE PARIZ</b><br><small>Sistema LoRa Mesh y MeshCore</small></div></div>
 <div class="cv-mid"><div class="kicker">INSTRUCTIVO DE LA APLICACIÓN DE ESCRITORIO</div><h1>Aplicación para<br>Windows</h1><p>Guía completa, paso a paso y con capturas del programa real: descarga, instalación, conexión del nodo por cable USB, Bluetooth o red, todas las pantallas, el puente MQTT integrado, la bandeja del sistema, copias de seguridad, actualización y solución de problemas.</p></div>
 <div class="cv-bot"><div><b>Aplicación</b><br>versión {VERSION}</div><div><b>Fecha</b><br>{FECHA}</div><div><b>Requisitos</b><br>Windows 10 u 11 (64 bits)</div></div></section>
 <section class="tocp"><h2 class="toch">Contenido</h2><ol class="toc">{toc}</ol>
@@ -91,5 +91,5 @@ if __name__ == "__main__":
     from pypdf import PdfReader, PdfWriter
     r = PdfReader(out); c = PdfReader("cover.pdf"); w = PdfWriter(); w.add_page(c.pages[0])
     for i in range(1, len(r.pages)): w.add_page(r.pages[i])
-    w.add_metadata({"/Title": "Instructivo de la aplicacion para Windows - OPEN SOURCE PARIZ", "/Author": "OPEN SOURCE PARIZ"})
+    w.add_metadata({"/Title": "Instructivo de la app para Windows - OPEN SOURCE PARIZ", "/Author": "OPEN SOURCE PARIZ"})
     w.write("instructivo-windows.pdf"); print("hojas:", len(w.pages))

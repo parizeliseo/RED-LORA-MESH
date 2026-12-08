@@ -106,6 +106,10 @@ jobs:
         working-directory: portal
         run: python pruebas/t_meshcore.py
 
+      - name: Idiomas (selector, árabe de derecha a izquierda y textos de la gente sin traducir)
+        working-directory: portal
+        run: python pruebas/t_idiomas.py
+
       # publicado/actualizacion.json es lo que consultan las aplicaciones para actualizarse solas:
       # tiene que coincidir con los archivos publicados (versión, tamaño y huella de cada uno)
       - name: El aviso de actualizaciones está al día con lo publicado

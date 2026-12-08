@@ -143,6 +143,25 @@ kbd{font:600 10.5px/1 inherit;border:1px solid var(--line);border-bottom-width:2
 .banner.aviso{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
 .kvgrid{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:13.5px;max-height:60vh;overflow:auto}
 @media(max-width:600px){.kvgrid{grid-template-columns:1fr}.kvgrid>.muted{margin-top:6px}}
+/* potencia y antena */
+.potfila{display:grid;gap:4px;width:100%;border:0;background:none;color:inherit;text-align:left;padding:0;cursor:pointer;font:inherit}
+.potfila>span:first-child{display:flex;align-items:center;gap:6px}
+.potbar{display:block;height:5px;border-radius:3px;background:var(--line);overflow:hidden}
+.potbar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.potkv{display:grid;grid-template-columns:200px 1fr;gap:2px 14px;padding:8px 0;border-bottom:1px solid var(--line)}
+.potkv small{grid-column:2}
+.potescala{position:relative;margin:22px 0 6px;padding-bottom:42px}
+.potrel{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.potrel .usada{display:block;height:100%;background:var(--acc)}
+.potescala .marca{position:absolute;top:14px;transform:translateX(-100%);font-size:11px;white-space:nowrap;border-right:2px solid;padding-right:4px}
+.potescala .marca.placa{color:var(--ink)}.potescala .marca.region{top:-16px;color:var(--warnink,#b45309)}
+.potescala small{position:absolute;left:0;bottom:0}
+.picalc{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.picalc label{display:grid;gap:4px;font-size:13px}
+.pirerow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.pirerow.big{font-size:16px;border-bottom:0}
+.piresult .warn,.card .warn{color:var(--warnink,#b45309);font-weight:600}
+@media(max-width:600px){.potkv{grid-template-columns:1fr}.potkv small{grid-column:1}}
 /* tablas */
 .nodesview,.consoleview{display:flex;flex-direction:column;flex:1;min-height:0}
 .tblwrap{overflow:auto;flex:1}

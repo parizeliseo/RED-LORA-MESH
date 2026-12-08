@@ -651,6 +651,23 @@ ch("Actualizaciones",
  ("p", "En <b>Ajustes → Actualizaciones</b> están <b>Buscar ahora</b> y el interruptor para que no busque al abrir."),
 )
 
+ch("Potencia y antena",
+ ("p", "En el panel lateral, debajo de <b>Estado del módulo</b>, la fila <b>Potencia TX</b> muestra con cuánta potencia transmite el nodo y cuánto puede dar su placa (por ejemplo «22 dBm de 22 dBm»), con una barrita. Tocándola se abre <b>Herramientas → Potencia y antena</b>."),
+ ("h3", "Potencia de transmisión"),
+ ("ul", ["<b>Usada ahora:</b> lo que el firmware aplica de verdad. En <i>Radio → LoRa</i>, «Potencia de TX» en 0 quiere decir «la máxima permitida»; si pedís más de lo que se puede, se aclara a cuánto queda limitada.",
+         "<b>Máximo de la placa:</b> sale del chip de radio y del amplificador de cada modelo (por ejemplo, 22 dBm en las placas con SX1262, 28 dBm en la Heltec V4, 30 dBm en las de 1 W). Si la placa no está en la lista, se marca como aproximado.",
+         "<b>Límite de la región:</b> el tope que fija el firmware para tu región (en ANZ, 30 dBm).",
+         "Antes de subir la potencia conviene mejorar la antena o la altura: cada 6 dB de mejora en la antena duplica el alcance sin gastar más batería."]),
+ ("h3", "Antena recomendada y acoplamiento"),
+ ("p", "Para la banda de tu región se calculan los largos de un cuarto de onda, media onda y 5/8 de onda (en 915 MHz: unos 7,7, 15,5 y 19,3 cm), y se recomienda qué antena usar en cada caso: látigo en un portátil, colineal de 5 a 8 dBi en una base fija (en la montaña, mejor 5–6 dBi para no dejar los valles sin señal) y Yagi para enlaces punto a punto, siempre con polarización vertical."),
+ ("ul", ["Todo el camino a <b>50 Ω</b> y la antena con <b>ROE de 1,5:1 o menos</b> en la frecuencia de tu región (medida con un analizador o un NanoVNA).",
+         "El tipo de <b>conector de tu placa</b> (IPEX/U.FL o SMA) y los cuidados: pigtail corto, SMA y RP-SMA no son lo mismo.",
+         "<b>Nunca transmitir sin antena</b>, sobre todo con placas con amplificador.",
+         "Sellar los conectores al aire libre y poner descargador de rayos en el mástil."]),
+ ("h3", "Calculadora de potencia radiada"),
+ ("p", "Cargando la ganancia de la antena, el tipo y el largo del cable y la cantidad de conectores, calcula cuánta potencia llega a la antena y la <b>potencia radiada (PIRE)</b>, y avisa si el cable pierde demasiado o si conviene bajar la potencia. La norma que manda en Argentina para la banda de 915–928 MHz es la de ENACOM (Resoluciones 581/2018 y 1132/2023)."),
+)
+
 ch("Firmware 2.8: firmas, menciones y avisos",
  ("p", "El firmware 2.8 trae novedades que el portal ya muestra. Todas necesitan que el nodo tenga <b>2.8.1 o posterior</b> (la versión 2.8.0 fue retirada); con un nodo 2.7 todo funciona igual que antes, solo que sin estas marcas."),
  ("h3", "Mensajes firmados y entrega verificada"),

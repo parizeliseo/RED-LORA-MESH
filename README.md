@@ -24,7 +24,7 @@ Todo lo listo para usar está en [`publicado/`](publicado/):
 | Archivo | Qué es |
 |---|---|
 | [`portal-lora-mesh.html`](publicado/portal-lora-mesh.html) | El portal para PC. Un solo archivo: se abre con doble clic. |
-| [`OPEN-SOURCE-PARIZ-app-1.15.apk`](publicado/OPEN-SOURCE-PARIZ-app-1.15.apk) | La aplicación Android (7.0 o más nuevo). |
+| [`OPEN-SOURCE-PARIZ-app-1.16.apk`](publicado/OPEN-SOURCE-PARIZ-app-1.16.apk) | La aplicación Android (7.0 o más nuevo). |
 | [`actualizacion.json`](publicado/actualizacion.json) | El aviso que consultan las aplicaciones y el portal para actualizarse solos. |
 | [`Instructivo-portal-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-portal-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo del portal, con capturas. |
 | [`Instructivo-app-Android-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-app-Android-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación. |

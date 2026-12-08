@@ -23,7 +23,7 @@ ch("Instalar la aplicación",
  ("table", ["Requisito", "Detalle"], [
    ["Android", "7.0 o más nuevo."],
    ["Nodo LoRa Mesh", "Un módulo con firmware 2.x. Se probó contra Heltec V3 con firmware 2.8."],
-   ["Archivo", "<b>OPEN-SOURCE-PARIZ-app-1.15.apk</b>. No está en Google Play: se instala desde el archivo."],
+   ["Archivo", "<b>OPEN-SOURCE-PARIZ-app-1.16.apk</b>. No está en Google Play: se instala desde el archivo."],
    ["Para cable USB", "Un adaptador <b>OTG</b> y un cable de datos (muchos cables son solo de carga)."]]),
  ("h3", "Pasos"),
  ("steps", [
@@ -34,7 +34,7 @@ ch("Instalar la aplicación",
    "Abrí la app."]),
  ("h3", "Actualizar a una versión nueva"),
  ("p", "Instalá la APK nueva encima de la anterior: los mensajes, los nodos y los ajustes se conservan. Funciona porque todas las versiones van firmadas con la misma <b>clave de firma</b>. Esa clave se entrega aparte y hay que guardarla en un lugar seguro: si se pierde, las versiones futuras ya no se van a poder instalar encima y vas a tener que desinstalar, perdiendo lo guardado en el teléfono."),
- ("note", "Para saber qué versión tenés abierta, mirá en el menú lateral, en <b>Versión del software</b>: dice <b>Portal: 1.15 (app)</b> y la fecha."),
+ ("note", "Para saber qué versión tenés abierta, mirá en el menú lateral, en <b>Versión del software</b>: dice <b>Portal: 1.16 (app)</b> y la fecha."),
 )
 
 ch("Permisos que pide y para qué",
@@ -241,6 +241,23 @@ ch("Actualizaciones automáticas",
          "Si un portal nuevo no arranca bien en 30 segundos, vuelve solo al anterior y no lo vuelve a intentar."]),
  ("p", "Todo se ve y se maneja en <b>Ajustes → Actualizaciones</b>: la versión que estás usando, <b>Buscar ahora</b> y el interruptor <b>Buscar y descargar solas</b> para apagarlo."),
  ("note", "Las versiones 1.14 y anteriores no saben actualizarse: la 1.15 hay que instalarla una vez a mano (encima de la anterior). De ahí en adelante llega sola."),
+)
+
+ch("Potencia y antena",
+ ("p", "En el menú lateral (☰), debajo de <b>Estado del módulo</b>, la fila <b>Potencia TX</b> muestra con cuánta potencia transmite el nodo y cuánto puede dar su placa (por ejemplo «22 dBm de 22 dBm»), con una barrita. Tocándola se abre <b>Herramientas → Potencia y antena</b>."),
+ ("h3", "Potencia de transmisión"),
+ ("ul", ["<b>Usada ahora:</b> lo que el firmware aplica de verdad. En <i>Radio → LoRa</i>, «Potencia de TX» en 0 quiere decir «la máxima permitida»; si pedís más de lo que se puede, se aclara a cuánto queda limitada.",
+         "<b>Máximo de la placa:</b> sale del chip de radio y del amplificador de cada modelo (por ejemplo, 22 dBm en las placas con SX1262, 28 dBm en la Heltec V4, 30 dBm en las de 1 W). Si la placa no está en la lista, se marca como aproximado.",
+         "<b>Límite de la región:</b> el tope que fija el firmware para tu región (en ANZ, 30 dBm).",
+         "Antes de subir la potencia conviene mejorar la antena o la altura: cada 6 dB de mejora en la antena duplica el alcance sin gastar más batería."]),
+ ("h3", "Antena recomendada y acoplamiento"),
+ ("p", "Para la banda de tu región se calculan los largos de un cuarto de onda, media onda y 5/8 de onda (en 915 MHz: unos 7,7, 15,5 y 19,3 cm), y se recomienda qué antena usar en cada caso: látigo en un portátil, colineal de 5 a 8 dBi en una base fija (en la montaña, mejor 5–6 dBi para no dejar los valles sin señal) y Yagi para enlaces punto a punto, siempre con polarización vertical."),
+ ("ul", ["Todo el camino a <b>50 Ω</b> y la antena con <b>ROE de 1,5:1 o menos</b> en la frecuencia de tu región (medida con un analizador o un NanoVNA).",
+         "El tipo de <b>conector de tu placa</b> (IPEX/U.FL o SMA) y los cuidados: pigtail corto, SMA y RP-SMA no son lo mismo.",
+         "<b>Nunca transmitir sin antena</b>, sobre todo con placas con amplificador.",
+         "Sellar los conectores al aire libre y poner descargador de rayos en el mástil."]),
+ ("h3", "Calculadora de potencia radiada"),
+ ("p", "Cargando la ganancia de la antena, el tipo y el largo del cable y la cantidad de conectores, calcula cuánta potencia llega a la antena y la <b>potencia radiada (PIRE)</b>, y avisa si el cable pierde demasiado o si conviene bajar la potencia. La norma que manda en Argentina para la banda de 915–928 MHz es la de ENACOM (Resoluciones 581/2018 y 1132/2023)."),
 )
 
 ch("Firmware 2.8: firmas, menciones y avisos",

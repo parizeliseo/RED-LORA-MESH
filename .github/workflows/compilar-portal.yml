@@ -98,6 +98,10 @@ jobs:
         working-directory: portal
         run: python pruebas/t_actualizar.py
 
+      - name: Potencia y antena
+        working-directory: portal
+        run: python pruebas/t_antena.py
+
       # publicado/actualizacion.json es lo que consultan las aplicaciones para actualizarse solas:
       # tiene que coincidir con los archivos publicados (versión, tamaño y huella de cada uno)
       - name: El aviso de actualizaciones está al día con lo publicado

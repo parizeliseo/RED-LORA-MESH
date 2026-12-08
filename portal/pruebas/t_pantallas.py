@@ -5,7 +5,7 @@ el portal no debe mostrar. Uso: python pruebas/t_pantallas.py (después de node 
 import sys, time
 from playwright.sync_api import sync_playwright
 from comun import PORTAL, chequeo, final, sin_red
-VISTAS = ["messages", "map", "topo", "nodes", "tele", "console", "emerg", "guardia", "settings", "radio", "device", "module"]
+VISTAS = ["messages", "map", "topo", "nodes", "tele", "antena", "console", "emerg", "guardia", "settings", "radio", "device", "module"]
 REVISAR = """(movil) => {
   const t = (document.body.innerText + ' ' + [...document.querySelectorAll('[title],[placeholder],[aria-label]')].map(e => (e.title || '') + ' ' + (e.getAttribute('placeholder') || '') + ' ' + (e.getAttribute('aria-label') || '')).join(' ') + ' ' + [...document.querySelectorAll('input,textarea')].map(e => e.type === 'password' ? '' : e.value).join(' ')).toLowerCase();
   return { prohibida: t.includes('meshtastic'), ancho: document.documentElement.scrollWidth, vista: window.innerWidth };

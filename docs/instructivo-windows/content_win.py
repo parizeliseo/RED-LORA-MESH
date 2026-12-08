@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 # Instructivo de la aplicación para Windows. Mismos tipos de bloque que los otros instructivos.
 # ("fig", imagen, epígrafe, [leyenda], [(x, y) de cada número rojo, en píxeles de la captura])
-VERSION = "1.15"
-FECHA = "5 de diciembre de 2026"
+VERSION = "1.16"
+FECHA = "8 de diciembre de 2026"
 CH = []
 def ch(title, *blocks): CH.append((title, list(blocks)))
 
@@ -34,8 +34,8 @@ ch("Antes de empezar",
    ["Permisos", "<b>No hace falta ser administrador</b>: se instala solo para tu usuario."]]),
  ("h3", "Qué archivo usar"),
  ("table", ["Archivo", "Para qué"], [
-   ["OPEN-SOURCE-PARIZ-Windows-1.15.0-instalador.exe", "<b>El recomendado.</b> Instala el programa con accesos directos en el escritorio y en el menú Inicio, y se puede desinstalar desde la configuración de Windows."],
-   ["OPEN-SOURCE-PARIZ-Windows-1.15.0-portable.zip", "La versión <b>portable</b>: no se instala. Se descomprime en cualquier carpeta o en un pendrive y se abre <b>OPEN SOURCE PARIZ.exe</b>. Útil en PCs donde no se puede instalar nada."]]),
+   ["OPEN-SOURCE-PARIZ-Windows-1.16.0-instalador.exe", "<b>El recomendado.</b> Instala el programa con accesos directos en el escritorio y en el menú Inicio, y se puede desinstalar desde la configuración de Windows."],
+   ["OPEN-SOURCE-PARIZ-Windows-1.16.0-portable.zip", "La versión <b>portable</b>: no se instala. Se descomprime en cualquier carpeta o en un pendrive y se abre <b>OPEN SOURCE PARIZ.exe</b>. Útil en PCs donde no se puede instalar nada."]]),
  ("p", "Los dos archivos se entregan junto con este instructivo. También están en la página del proyecto en GitHub: <b>github.com/parizeliseo/RED-LORA-MESH</b> → pestaña <b>Actions</b> → <b>Aplicación de Windows</b> → la última ejecución con tilde verde → <b>Artifacts</b> → <b>OPEN-SOURCE-PARIZ-Windows</b> (GitHub pide iniciar sesión para bajarlo y lo entrega dentro de un .zip)."),
  ("h3", "El controlador del chip USB"),
  ("p", "Para que Windows vea el nodo por cable tiene que reconocer el chip USB de la placa. Windows 10 y 11 suelen instalarlo solos la primera vez que enchufás el nodo (con Internet). Si al enchufarlo no aparece ningún puerto <b>COM</b> nuevo, hay que instalarlo a mano:"),
@@ -49,7 +49,7 @@ ch("Antes de empezar",
 ch("Instalar paso a paso",
  ("p", "La instalación lleva menos de un minuto. Las pantallas del instalador son de Windows y pueden variar un poco según la versión; los nombres de los botones son los que se ven en un Windows en castellano."),
  ("steps", [
-   "Hacé doble clic en <b>OPEN-SOURCE-PARIZ-Windows-1.15.0-instalador.exe</b> (si lo bajaste de GitHub, primero descomprimí el .zip).",
+   "Hacé doble clic en <b>OPEN-SOURCE-PARIZ-Windows-1.16.0-instalador.exe</b> (si lo bajaste de GitHub, primero descomprimí el .zip).",
    "Windows muestra un cartel azul <b>«Windows protegió su PC»</b>. Aparece porque el programa no está firmado con un certificado comercial (que cuesta dinero cada año), no porque tenga algo raro. Tocá <b>«Más información»</b> y después <b>«Ejecutar de todas formas»</b>.",
    "Se abre el instalador de <b>OPEN SOURCE PARIZ</b> en castellano. Leé la licencia (GPL-3.0, la del software libre) y tocá <b>«Acepto»</b>.",
    "El instalador pregunta <b>«¿Para quién se instalará esta aplicación?»</b>. Dejá <b>«Solo para mí»</b>: no pide permisos de administrador. «Cualquiera que utilice este ordenador (todos los usuarios)» sí los pide. Tocá <b>«Siguiente»</b>.",
@@ -59,7 +59,7 @@ ch("Instalar paso a paso",
  ("warn", "<b>Si el antivirus lo bloquea o lo pone en cuarentena:</b> pasa a veces con programas nuevos sin firma comercial. Usá solo el instalador que recibiste del proyecto o el de GitHub Actions y, si estás seguro del origen, restauralo desde el antivirus y agregalo como excepción. Si la PC es de una institución, consultá antes con quien la administra."),
  ("h3", "Usar la versión portable (sin instalar)"),
  ("steps", [
-   "Clic derecho en <b>OPEN-SOURCE-PARIZ-Windows-1.15.0-portable.zip</b> → <b>«Extraer todo…»</b> → elegí la carpeta (puede ser un pendrive) → <b>«Extraer»</b>.",
+   "Clic derecho en <b>OPEN-SOURCE-PARIZ-Windows-1.16.0-portable.zip</b> → <b>«Extraer todo…»</b> → elegí la carpeta (puede ser un pendrive) → <b>«Extraer»</b>.",
    "Entrá en la carpeta y hacé doble clic en <b>OPEN SOURCE PARIZ.exe</b>. Si aparece «Windows protegió su PC», igual que arriba: <b>«Más información» → «Ejecutar de todas formas»</b>.",
    "No muevas el .exe fuera de su carpeta: necesita los demás archivos que están al lado."]),
  ("note", "La versión instalada y la portable guardan sus datos en el mismo lugar de la PC (ver capítulo «Actualizar, desinstalar y dónde quedan los datos»). Si usás las dos en la misma computadora, ven los mismos mensajes y ajustes. Abrí una sola por vez: si ya hay una abierta, la segunda solo trae al frente la ventana de la primera."),
@@ -73,7 +73,7 @@ ch("Abrir el programa por primera vez",
    "<b>Formas de conectar:</b> USB (cable), Bluetooth o Red (WiFi / LAN).",
    "<b>Agregar conexión…:</b> para guardar un nodo de red con nombre y dirección.",
    "<b>Ver modo demo (sin nodo):</b> carga una red de ejemplo para conocer el programa sin tener un nodo.",
-   "<b>Versión del software:</b> confirma qué versión estás usando: <i>Portal: 1.15 (Windows)</i> y la fecha."],
+   "<b>Versión del software:</b> confirma qué versión estás usando: <i>Portal: 1.16 (Windows)</i> y la fecha."],
   [(378, 24), (238, 137), (598, 393), (723, 450), (700, 711), (210, 797)]),
  ("tip", "<b>Para aprender sin nodo:</b> tocá <b>Ver modo demo (sin nodo)</b>. El programa se llena con cinco nodos, mensajes y telemetría de ejemplo, y todo se puede tocar sin riesgo: nada sale por radio. Las capturas de este instructivo están hechas en modo demo. Para salir del modo demo, tocá <b>Desconectar</b> al final del menú lateral."),
  ("p", "Si la ventana te queda chica o grande, cambiale el tamaño desde los bordes o hacé doble clic en la barra de título para maximizarla: el programa recuerda el tamaño y el lugar para la próxima vez. Con <b>Ctrl +</b> y <b>Ctrl −</b> agrandás o achicás el contenido, y <b>Ctrl+0</b> lo vuelve al tamaño normal."),
@@ -481,7 +481,7 @@ ch("Copia de seguridad y pasar los datos",
 
 ch("Actualizar, desinstalar y dónde quedan los datos",
  ("h3", "Qué versión tengo"),
- ("p", "En el menú lateral, <b>Versión del software</b> dice <i>Portal: 1.15 (Windows)</i> y la fecha. También en <b>Ayuda → Acerca de OPEN SOURCE PARIZ</b>."),
+ ("p", "En el menú lateral, <b>Versión del software</b> dice <i>Portal: 1.16 (Windows)</i> y la fecha. También en <b>Ayuda → Acerca de OPEN SOURCE PARIZ</b>."),
  ("h3", "Actualizar a una versión nueva"),
  ("steps", [
    "Cerrá el programa del todo: clic derecho en el ícono de la bandeja → <b>Salir</b>.",
@@ -514,6 +514,23 @@ ch("Actualizaciones automáticas",
          "Si un portal nuevo no arranca bien en 30 segundos, vuelve solo al que trae el programa y no lo vuelve a intentar."]),
  ("p", "Todo está en <b>Ajustes → Actualizaciones</b> (o en el menú <b>Ayuda → Buscar actualizaciones</b>): la versión en uso, <b>Buscar ahora</b> y el interruptor <b>Buscar y descargar solas</b>."),
  ("note", "La versión 1.14 y las anteriores no saben actualizarse: la 1.15 hay que instalarla una vez a mano, encima de la anterior. De ahí en adelante el portal llega solo."),
+)
+
+ch("Potencia y antena",
+ ("p", "En el panel lateral, debajo de <b>Estado del módulo</b>, la fila <b>Potencia TX</b> muestra con cuánta potencia transmite el nodo y cuánto puede dar su placa (por ejemplo «22 dBm de 22 dBm»), con una barrita. Tocándola se abre <b>Herramientas → Potencia y antena</b>."),
+ ("h3", "Potencia de transmisión"),
+ ("ul", ["<b>Usada ahora:</b> lo que el firmware aplica de verdad. En <i>Radio → LoRa</i>, «Potencia de TX» en 0 quiere decir «la máxima permitida»; si pedís más de lo que se puede, se aclara a cuánto queda limitada.",
+         "<b>Máximo de la placa:</b> sale del chip de radio y del amplificador de cada modelo (por ejemplo, 22 dBm en las placas con SX1262, 28 dBm en la Heltec V4, 30 dBm en las de 1 W). Si la placa no está en la lista, se marca como aproximado.",
+         "<b>Límite de la región:</b> el tope que fija el firmware para tu región (en ANZ, 30 dBm).",
+         "Antes de subir la potencia conviene mejorar la antena o la altura: cada 6 dB de mejora en la antena duplica el alcance sin gastar más batería."]),
+ ("h3", "Antena recomendada y acoplamiento"),
+ ("p", "Para la banda de tu región se calculan los largos de un cuarto de onda, media onda y 5/8 de onda (en 915 MHz: unos 7,7, 15,5 y 19,3 cm), y se recomienda qué antena usar en cada caso: látigo en un portátil, colineal de 5 a 8 dBi en una base fija (en la montaña, mejor 5–6 dBi para no dejar los valles sin señal) y Yagi para enlaces punto a punto, siempre con polarización vertical."),
+ ("ul", ["Todo el camino a <b>50 Ω</b> y la antena con <b>ROE de 1,5:1 o menos</b> en la frecuencia de tu región (medida con un analizador o un NanoVNA).",
+         "El tipo de <b>conector de tu placa</b> (IPEX/U.FL o SMA) y los cuidados: pigtail corto, SMA y RP-SMA no son lo mismo.",
+         "<b>Nunca transmitir sin antena</b>, sobre todo con placas con amplificador.",
+         "Sellar los conectores al aire libre y poner descargador de rayos en el mástil."]),
+ ("h3", "Calculadora de potencia radiada"),
+ ("p", "Cargando la ganancia de la antena, el tipo y el largo del cable y la cantidad de conectores, calcula cuánta potencia llega a la antena y la <b>potencia radiada (PIRE)</b>, y avisa si el cable pierde demasiado o si conviene bajar la potencia. La norma que manda en Argentina para la banda de 915–928 MHz es la de ENACOM (Resoluciones 581/2018 y 1132/2023)."),
 )
 
 ch("Firmware 2.8: firmas, menciones y avisos",

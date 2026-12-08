@@ -5,6 +5,30 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
 
 ---
 
+## 1.16 — 8 de diciembre de 2026
+
+### Potencia y antena
+
+- **Panel lateral:** en *Estado del módulo*, la fila *Potencia TX* muestra la potencia que usa el
+  nodo y la máxima de su placa (por ejemplo «22 dBm de 22 dBm»), con una barra.
+- **Herramientas → Potencia y antena:** potencia usada (resuelta como el firmware 2.8: 0 = la
+  máxima permitida, tope de la región y de la placa), máximo de la placa (chip y amplificador de
+  cada modelo, tomado del firmware) y límite de la región, con escala en milivatios.
+- **Antena recomendada** para la banda de la región: largos de λ/4, λ/2 y 5/8, qué antena usar en
+  portátil, base fija y enlace punto a punto, y polarización.
+- **Acoplamiento:** 50 Ω, ROE de 1,5:1 o menos, conector de la placa (IPEX o SMA), SMA y RP-SMA,
+  no transmitir sin antena, sellado y descarga a tierra.
+- **Calculadora de potencia radiada (PIRE):** cable, largo, conectores y ganancia de antena.
+- *Radio → LoRa* muestra arriba la potencia usada y la máxima.
+- Los nombres de las placas salen del protocolo propio 2.8: las placas nuevas ya no aparecen
+  como un número.
+
+### Pruebas
+
+- Prueba nueva `portal/pruebas/t_antena.py` (también en GitHub).
+
+---
+
 ## 1.15 — 5 de diciembre de 2026
 
 ### Actualizaciones automáticas

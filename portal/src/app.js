@@ -7,6 +7,8 @@ import * as NConfig from "./pb/config_pb.js";
 import * as NModule from "./pb/module_config_pb.js";
 import * as NAdmin from "./pb/admin_pb.js";
 import * as NMesh from "./pb/mesh_pb.js";
+/* nombres de placas: los del protocolo propio (2.8) conocen las placas nuevas que la librería no */
+const HWM = NMesh.HardwareModel;
 import * as NChannel from "./pb/channel_pb.js";
 import * as NApp from "./pb/apponly_pb.js";
 import * as NClient from "./pb/clientonly_pb.js";
@@ -15,7 +17,7 @@ import * as NPort from "./pb/portnums_pb.js";
 import FIELD_META from "./meta.json";
 import qrcode from "qrcode-generator";
 import jsQR from "jsqr";
-const PORTAL_VER = "1.15", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
+const PORTAL_VER = "1.16", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
 const IS_APP = typeof window !== "undefined" && !!window.AndroidBridge; /* app de Android: Bluetooth, USB, archivos e impresión los da el teléfono */
 const IS_DESK = typeof window !== "undefined" && !!window.__escritorio; /* aplicación de Windows: red, puente MQTT, avisos e impresión los da el programa */
 const ESC = () => (IS_DESK ? window.__escritorio : null);
@@ -1391,7 +1393,7 @@ window.__net = { diagNode, scanNetwork, probeAlive, probeApi, rawFetch, hostsOf,
 /* ───────────────────────── barra lateral ───────────────────────── */
 const NAV = [["messages", "Mensajes", "M4 5h16v11H8l-4 4z"], ["map", "Mapa", "M9 4l6 2 5-2v14l-5 2-6-2-5 2V6z M9 4v14 M15 6v14"], ["topo", "Topología", "M6 6h.01 M18 6h.01 M12 18h.01 M6 6h12 M6 6l6 12 M18 6l-6 12"], ["settings", "Ajustes", "M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"], ["nodes", "Nodos", "M9 11a3 3 0 100-6 3 3 0 000 6z M3 20c0-3 3-5 6-5s6 2 6 5 M17 11a2.5 2.5 0 100-5 M17 15c2.5 0 4 1.5 4 4"]];
 const CFGNAV = [["radio", "Configuración de radio", "M12 11a1.5 1.5 0 100 3 1.5 1.5 0 000-3z M8.5 8a5 5 0 000 8 M15.5 8a5 5 0 010 8 M5.5 5a9 9 0 000 14 M18.5 5a9 9 0 010 14"], ["device", "Configuración del dispositivo", "M12 3v10 M8 7l4-4 4 4 M6 13h12v3a3 3 0 01-3 3H9a3 3 0 01-3-3z"], ["module", "Configuración del módulo", "M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 17l9 5 9-5"]];
-const TOOLNAV = [["tele", "Telemetría", "M3 12h4l3-8 4 16 3-8h4"], ["console", "Módulo de consola", "M4 5h16v14H4z M7 9l3 3-3 3 M12 15h5"], ["emerg", "Parámetros de emergencia", "M12 3l9 16H3z M12 10v4 M12 17h.01"], ["guardia", "Novedades y guardia", "M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4"]];
+const TOOLNAV = [["tele", "Telemetría", "M3 12h4l3-8 4 16 3-8h4"], ["antena", "Potencia y antena", "M12 21V10 M12 10l-5-7h10z M5 9a9 9 0 0 1 0-6 M19 9a9 9 0 0 0 0-6"], ["console", "Módulo de consola", "M4 5h16v14H4z M7 9l3 3-3 3 M12 15h5"], ["emerg", "Parámetros de emergencia", "M12 3l9 16H3z M12 10v4 M12 17h.01"], ["guardia", "Novedades y guardia", "M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4"]];
 const IC = { batt: "M3 8h16v8H3z M21 11v2", bolt: "M13 2L4 14h7l-1 8 9-12h-7z", chip: "M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4", pulse: "M3 12h4l3-8 4 16 3-8h4", sun: "M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2", moon: "M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z", usb: "M12 3v12 M8 7l4-4 4 4 M9 15a3 3 0 106 0" };
 const icon = (d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ic"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); s.append(p); return s; };
 
@@ -1458,7 +1460,8 @@ function renderSide() {
     me && ready() ? el("div", { class: "stats" },
       el("div", {}, icon(IC.batt), "Batería ", el("b", {}, battText(me.battery))),
       el("div", {}, icon(IC.bolt), "Tensión: ", el("b", {}, me.voltage ? me.voltage.toFixed(2) + " V" : "—")),
-      el("div", {}, icon(IC.pulse), "Canal ocupado: ", el("b", {}, me.chUtil != null ? me.chUtil.toFixed(1) + " %" : "—"))) : null));
+      el("div", {}, icon(IC.pulse), "Canal ocupado: ", el("b", {}, me.chUtil != null ? me.chUtil.toFixed(1) + " %" : "—")),
+      filaPotencia()) : null));
   // Versión
   side.append(blk("version", "Versión del software", "",
     el("div", { class: "stats" },
@@ -1520,11 +1523,11 @@ function a11ySweep(root) {
 }
 function renderMain() {
   const m = $("#main"); m.replaceChildren(); S.form = isCfgView() ? null : S.form;
-  if (!connected() && !(S.view === "settings" && (S.sub === "portal.net" || S.sub === "portal.snd" || S.sub === "portal.ops" || S.sub === "portal.perf" || S.sub === "portal.copia" || S.sub === "portal.gps" || S.sub === "portal.act")) && S.view !== "emerg" && S.view !== "guardia" && S.view !== "topo") return m.append(connectScreen());
+  if (!connected() && !(S.view === "settings" && (S.sub === "portal.net" || S.sub === "portal.snd" || S.sub === "portal.ops" || S.sub === "portal.perf" || S.sub === "portal.copia" || S.sub === "portal.gps" || S.sub === "portal.act")) && S.view !== "emerg" && S.view !== "guardia" && S.view !== "topo" && S.view !== "antena") return m.append(connectScreen());
   if (S.status === ST.DeviceConfiguring || S.status === ST.DeviceConnecting) m.append(el("div", { class: "banner" }, "Descargando la configuración del nodo… puede tardar unos segundos con muchos nodos."));
   { const b = bannerAct(); if (b) m.append(b); }
   if (connected() && S.status === ST.DeviceConfigured) for (const b of avisosNodo()) m.append(b);
-  ({ messages: viewMessages, nodes: viewNodes, tele: viewTele, map: viewMap, settings: viewSettings, radio: viewSettings, device: viewSettings, module: viewSettings, console: viewConsole, emerg: viewEmerg, guardia: viewGuardia, topo: viewTopo }[S.view] || viewMessages)(m);
+  ({ messages: viewMessages, nodes: viewNodes, tele: viewTele, map: viewMap, settings: viewSettings, radio: viewSettings, device: viewSettings, module: viewSettings, console: viewConsole, emerg: viewEmerg, guardia: viewGuardia, topo: viewTopo, antena: viewAntena }[S.view] || viewMessages)(m);
   a11ySweep(m); pestanasDeslizables(m);
 }
 /* Pestañas que no entran a lo ancho (celular): se deslizan en un solo renglón, la elegida queda a la
@@ -1622,6 +1625,157 @@ function viewAct(body) {
         ACT.tipo !== "web" ? "Si un portal nuevo no arranca bien en 30 segundos, se vuelve solo al anterior y esa versión no se vuelve a intentar." : "Los mensajes, nodos y ajustes quedan guardados en el navegador y siguen ahí al abrir el archivo nuevo.",
         "Sin Internet todo sigue funcionando igual: solo no se buscan actualizaciones.",
       ].map((t) => el("li", {}, t)))));
+}
+/* ───────────────────────── potencia y antena ─────────────────────────
+   Cuánto transmite el nodo, cuánto puede dar su placa y qué antena le conviene.
+
+   Cómo resuelve el firmware la potencia (RadioInterface::limitPower, firmware 2.8):
+   0 = el límite de la región; lo pedido no puede pasar ese límite (salvo radioaficionado con
+   licencia); a eso se le resta la ganancia del amplificador externo, si la placa tiene, y el chip
+   no pasa de su máximo. Lo que importa a la antena es la salida total de la placa. */
+
+/* Límites por región (dBm) y banda, de la tabla de regiones del firmware (RDEF). */
+const REGIONES = {
+  US: [902, 928, 30], EU_433: [433, 434, 10], EU_868: [869.4, 869.65, 27], EU_866: [865.6, 867.6, 27], EU_N_868: [869.4, 869.65, 27], CN: [470, 510, 19], JP: [920.5, 923.5, 13],
+  ANZ: [915, 928, 30], ANZ_433: [433.05, 434.79, 14], RU: [868.7, 869.2, 20], KR: [920, 923, 23], TW: [920, 925, 27], IN: [865, 867, 30], NZ_865: [864, 868, 36], TH: [920, 925, 27],
+  UA_433: [433, 434.7, 10], MY_433: [433, 435, 20], MY_919: [919, 924, 27], SG_923: [917, 925, 20], PH_433: [433, 434.7, 10], PH_868: [868, 869.4, 14], PH_915: [915, 918, 24],
+  KZ_433: [433.075, 434.775, 10], KZ_863: [863, 868, 30], NP_865: [865, 868, 30], BR_902: [902, 907.5, 30], LORA_24: [2400, 2483.5, 10],
+  ITU1_2M: [144, 146, 30], ITU2_2M: [144, 148, 30], ITU3_2M: [144, 148, 30], ITU2_125CM: [220, 225, 30], ITU1_70CM: [430, 440, 30], ITU2_70CM: [420, 450, 30], ITU3_70CM: [430, 450, 30],
+};
+/* Salida máxima de cada placa a la antena (dBm), según el chip, el amplificador (PA) y lo que
+   fija el firmware de cada modelo; y el conector de antena que trae. Placas sin dato: se usa el
+   máximo del chip más común (22 dBm) y se aclara que es aproximado. */
+const C_SX1262 = ["SX1262", 22], C_SX1276 = ["SX1276/78", 20], C_SX1280 = ["SX1280 (2,4 GHz)", 13], C_LR11 = ["LR1110/LR1121", 22];
+const PLACAS = {
+  TLORA_V2: [C_SX1276, 20, "SMA o IPEX"], TLORA_V1: [C_SX1276, 20, "SMA"], TLORA_V2_1_1P6: [C_SX1276, 20, "SMA"], TLORA_V1_1P3: [C_SX1276, 20, "SMA"], TLORA_V2_1_1P8: [C_SX1280, 13, "SMA"],
+  TBEAM: [C_SX1262, 22, "SMA (algunos IPEX)", "Las T-Beam viejas con SX1276 dan 20 dBm."], TBEAM_V0P7: [C_SX1276, 20, "SMA"], LILYGO_TBEAM_S3_CORE: [C_SX1262, 22, "SMA"],
+  TBEAM_1_WATT: [C_SX1262, 30, "SMA", "Amplificador de 1 W: nunca transmitir sin antena; necesita buena alimentación."], TBEAM_BPF: [C_SX1262, 30, "SMA", "Con amplificador y filtro pasabanda."],
+  TLORA_T3_S3: [C_SX1262, 22, "SMA o IPEX"], T_ECHO: [C_SX1262, 22, "IPEX"], T_ECHO_PLUS: [C_SX1262, 22, "IPEX"], T_ECHO_LITE: [C_SX1262, 22, "IPEX"], T_DECK: [C_SX1262, 22, "IPEX o SMA"], T_DECK_PRO: [C_SX1262, 22, "IPEX"], T_WATCH_S3: [C_SX1262, 22, "antena interna"], T_LORA_PAGER: [C_SX1262, 22, "SMA"], TLORA_C6: [C_SX1262, 22, "IPEX"],
+  HELTEC_V1: [C_SX1276, 20, "IPEX"], HELTEC_V2_0: [C_SX1276, 20, "IPEX"], HELTEC_V2_1: [C_SX1276, 20, "IPEX"], HELTEC_V3: [C_SX1262, 22, "IPEX", "El fabricante indica 21 ± 1 dBm."], HELTEC_WSL_V3: [C_SX1262, 22, "IPEX"],
+  HELTEC_V4: [C_SX1262, 28, "IPEX", "Trae amplificador externo (FEM): hasta 28 dBm."], HELTEC_V4_R8: [C_SX1262, 28, "IPEX", "Trae amplificador externo (FEM): hasta 28 dBm."], HELTEC_WIRELESS_TRACKER: [C_SX1262, 22, "IPEX"], HELTEC_WIRELESS_TRACKER_V1_0: [C_SX1262, 22, "IPEX"], HELTEC_WIRELESS_TRACKER_V2: [C_SX1262, 28, "IPEX", "Trae amplificador externo (FEM)."],
+  HELTEC_WIRELESS_PAPER: [C_SX1262, 22, "IPEX"], HELTEC_WIRELESS_PAPER_V1_0: [C_SX1262, 22, "IPEX"], HELTEC_HT62: [C_SX1262, 22, "IPEX"], HELTEC_CAPSULE_SENSOR_V3: [C_SX1262, 22, "interna o IPEX"], HELTEC_VISION_MASTER_T190: [C_SX1262, 22, "IPEX"], HELTEC_VISION_MASTER_E213: [C_SX1262, 22, "IPEX"], HELTEC_VISION_MASTER_E290: [C_SX1262, 22, "IPEX"], HELTEC_MESH_NODE_T114: [C_SX1262, 22, "IPEX"], HELTEC_MESH_POCKET: [C_SX1262, 22, "antena interna"], HELTEC_MESH_SOLAR: [C_SX1262, 22, "SMA o IPEX"], HELTEC_MESH_NODE_T096: [C_SX1262, 28, "IPEX", "Trae amplificador externo (FEM)."],
+  RAK4631: [C_SX1262, 22, "IPEX"], RAK11200: [C_SX1262, 22, "IPEX"], RAK11310: [C_SX1262, 22, "IPEX"], RAK2560: [C_SX1262, 22, "N hembra"], RAK3172: [["STM32WL", 22], 22, "IPEX"], RAK3312: [C_SX1262, 22, "IPEX"], RAK3401: [C_SX1262, 30, "IPEX", "Amplificador de 1 W: nunca transmitir sin antena."], WISMESH_TAP: [C_SX1262, 22, "IPEX"], WISMESH_TAP_V2: [C_SX1262, 22, "IPEX"], WISMESH_TAG: [C_SX1262, 22, "interna"],
+  STATION_G1: [C_SX1262, 35, "SMA", "Amplificador de hasta 35 dBm."], STATION_G2: [C_SX1262, 35, "SMA", "Amplificador de hasta 35 dBm: en las regiones de 30 dBm el firmware lo limita."], STATION_G3: [C_SX1262, 35, "SMA", "Con amplificador externo (FEM)."],
+  NANO_G1: [C_SX1262, 22, "SMA"], NANO_G1_EXPLORER: [C_SX1262, 22, "SMA"], NANO_G2_ULTRA: [C_SX1262, 22, "SMA"],
+  TRACKER_T1000_E: [C_LR11, 22, "antena interna"], WIO_WM1110: [C_LR11, 22, "IPEX"], WIO_E5: [["STM32WL", 22], 22, "IPEX"], SEEED_XIAO_S3: [C_SX1262, 22, "IPEX"], XIAO_NRF52_KIT: [C_SX1262, 22, "IPEX"], SEEED_SOLAR_NODE: [C_SX1262, 22, "N o SMA"], SEEED_WIO_TRACKER_L1: [C_SX1262, 22, "IPEX"], SEEED_WIO_TRACKER_L1_EINK: [C_SX1262, 22, "IPEX"], SEEED_WIO_TRACKER_L1_PRO_1W: [C_SX1262, 30, "SMA", "Amplificador de 1 W: nunca transmitir sin antena."], SENSECAP_INDICATOR: [C_SX1262, 22, "SMA"],
+  RP2040_LORA: [C_SX1262, 22, "SMA"], RPI_PICO: [C_SX1262, 22, "IPEX"], RPI_PICO2: [C_SX1262, 22, "IPEX"], RP2040_FEATHER_RFM95: [C_SX1276, 20, "uFL o cable"], CHATTER_2: [C_SX1262, 22, "SMA"], PICOMPUTER_S3: [C_SX1262, 22, "SMA"],
+  BETAFPV_2400_TX: [C_SX1280, 20, "SMA", "Con amplificador de 2,4 GHz."], BETAFPV_900_NANO_TX: [C_SX1276, 20, "SMA"], RADIOMASTER_900_BANDIT_NANO: [C_SX1276, 30, "SMA", "Con amplificador; el firmware limita el chip a 12 dBm."], RADIOMASTER_900_BANDIT: [C_SX1276, 30, "SMA", "Con amplificador; tiene ventilador."],
+  EBYTE_ESP32_S3: [C_SX1262, 22, "IPEX o SMA", "Si el módulo es un E22-900M30S/33S (con PA), la salida es mayor: revisá cuál tiene."], CDEBYTE_EORA_S3: [C_SX1262, 22, "IPEX"], DIY_V1: [C_SX1262, 22, "según el módulo", "Con módulos E22-900M30S llega a 30 dBm."], NRF52_PROMICRO_DIY: [C_SX1262, 22, "según el módulo", "Con módulos E22 de 30/33 dBm la salida es mayor: el firmware trae un límite de seguridad."],
+  THINKNODE_M1: [C_SX1262, 22, "IPEX"], THINKNODE_M2: [C_SX1262, 22, "IPEX"], THINKNODE_M3: [C_SX1262, 22, "IPEX"], THINKNODE_M5: [C_SX1262, 22, "IPEX"], M5STACK: [C_SX1276, 20, "según el módulo"], M5STACK_COREBASIC: [C_SX1262, 22, "según el módulo"], M5STACK_CORE2: [C_SX1262, 22, "según el módulo"], M5STACK_CORES3: [C_SX1262, 22, "según el módulo"], M5STACK_C6L: [C_SX1262, 22, "IPEX"],
+  MESHNOLOGY_W10: [C_SX1262, 22, "SMA"], MESHNOLOGY_W12: [C_SX1262, 28, "SMA", "Con amplificador externo."], CROWPANEL: [C_SX1262, 22, "IPEX"], T_ETH_ELITE: [C_SX1262, 22, "SMA"], PORTDUINO: [C_SX1262, 22, "según el módulo", "Linux: depende del módulo de radio que tenga conectado."],
+};
+const mW = (dbm) => Math.pow(10, dbm / 10);
+const fmtPot = (dbm) => { const w = mW(dbm); return String(dbm).replace(".", ",") + " dBm (" + (w >= 1000 ? (w / 1000).toFixed(w >= 10000 ? 0 : 1).replace(".", ",") + " W" : Math.round(w) + " mW") + ")"; };
+/* Lo que el nodo tiene configurado, lo que da su placa y lo que permite la región. */
+function potenciaRadio() {
+  const lora = S.cfg.lora, me = S.nodes.get(S.me);
+  if (!lora) return null;
+  const reg = enumName(C.Config_LoRaConfig_RegionCode, lora.region), r = REGIONES[reg];
+  const hw = me && me.user && me.user.hwModel != null ? enumName(HWM, me.user.hwModel) : (S.metaObj && S.metaObj.hwModel) || "";
+  const pl = PLACAS[hw], lic = !!(me && me.user && me.user.isLicensed);
+  const placaMax = pl ? pl[1] : 22, chip = pl ? pl[0][0] : "", limReg = r ? r[2] : 30;
+  const pedido = lora.txPower || 0;
+  let usada = pedido > 0 ? pedido : limReg;
+  if (!lic) usada = Math.min(usada, limReg);
+  usada = Math.min(usada, placaMax);
+  return { reg, r, hw, pl, lic, placaMax, chip, limReg, pedido, usada, aprox: !pl, tx: lora.txEnabled !== false, conector: pl ? pl[2] : "", nota: pl && pl[3] ? pl[3] : "" };
+}
+function filaPotencia() {
+  const p = potenciaRadio(); if (!p) return null;
+  const pct = Math.round(100 * mW(p.usada) / mW(p.placaMax));
+  return el("button", { class: "potfila", title: "Potencia de transmisión: " + fmtPot(p.usada) + " de " + fmtPot(p.placaMax) + " que da la placa. Tocá para ver la antena recomendada.", onclick: () => setView("antena") },
+    el("span", {}, icon("M12 21V10 M12 10l-5-7h10z M5 9a9 9 0 0 1 0-6 M19 9a9 9 0 0 0 0-6"), "Potencia TX: ", el("b", {}, p.tx ? p.usada + " dBm" : "apagada"), el("small", { class: "muted" }, " de " + p.placaMax + (p.aprox ? "?" : "") + " dBm")),
+    el("span", { class: "potbar", "aria-hidden": "true" }, el("i", { style: "width:" + (p.tx ? Math.max(3, Math.min(100, pct)) : 0) + "%" })));
+}
+/* Cables coaxiales: pérdida aproximada en dB por metro a 900 MHz (se escala con la frecuencia). */
+const CABLES = [["RG-174 (fino, de los pigtails)", 0.95], ["RG-316", 0.85], ["RG-58", 0.5], ["RG-8X / mini-8", 0.36], ["LMR-240", 0.25], ["LMR-400 / RG-213 de baja pérdida", 0.13], ["LMR-600", 0.085]];
+const perdidaCable = (dbm900, f) => dbm900 * Math.sqrt(f / 900);
+function viewAntena(m) {
+  const p = potenciaRadio();
+  const reg = p ? p.reg : "ANZ", r = (p && p.r) || REGIONES.ANZ;
+  const f = (r[0] + r[1]) / 2, lam = 299.792458 / f; /* metros */
+  const cm = (x) => (x * 100).toFixed(1).replace(".", ",") + " cm";
+  const banda = f >= 2000 ? "2,4 GHz" : f >= 800 ? Math.round(f) + " MHz" : f >= 400 ? "433 MHz" : f >= 200 ? "220 MHz" : "144 MHz";
+  /* calculadora de PIRE */
+  const cfgA = (() => { try { return { g: 3, cable: 2, largo: 1, con: 2, ...JSON.parse(localStorage.getItem("meshportal:antena") || "{}") }; } catch (e) { return { g: 3, cable: 2, largo: 1, con: 2 }; } })();
+  const salida = p ? p.usada : 22;
+  const res = el("div", { class: "card piresult" });
+  const inG = el("input", { class: "inp", type: "number", step: "0.5", min: "-5", max: "25", value: cfgA.g, "aria-label": "Ganancia de la antena (dBi)" });
+  const inC = el("select", { class: "inp", "aria-label": "Tipo de cable" }, ...CABLES.map(([n, d], i) => el("option", { value: String(i), selected: i === +cfgA.cable }, n + " · " + perdidaCable(d, f).toFixed(2).replace(".", ",") + " dB/m")));
+  const inL = el("input", { class: "inp", type: "number", step: "0.5", min: "0", max: "100", value: cfgA.largo, "aria-label": "Largo del cable (m)" });
+  const inN = el("input", { class: "inp", type: "number", step: "1", min: "0", max: "10", value: cfgA.con, "aria-label": "Cantidad de conectores o adaptadores" });
+  const calc = () => {
+    const g = +inG.value || 0, c = CABLES[+inC.value] || CABLES[2], L = Math.max(0, +inL.value || 0), n = Math.max(0, +inN.value || 0);
+    try { localStorage.setItem("meshportal:antena", JSON.stringify({ g, cable: +inC.value, largo: L, con: n })); } catch (e) {}
+    const perd = perdidaCable(c[1], f) * L + 0.2 * n, alaAntena = salida - perd, pire = alaAntena + g, lim = r[2];
+    const bajar = Math.ceil(pire - lim);
+    res.replaceChildren(...[
+      el("div", { class: "pirerow" }, el("span", {}, "Sale de la placa"), el("b", {}, fmtPot(salida))),
+      el("div", { class: "pirerow" }, el("span", {}, "Se pierde en cable y conectores"), el("b", {}, "−" + perd.toFixed(1).replace(".", ",") + " dB")),
+      el("div", { class: "pirerow" }, el("span", {}, "Llega a la antena"), el("b", {}, fmtPot(Math.round(alaAntena * 10) / 10))),
+      el("div", { class: "pirerow" }, el("span", {}, "Ganancia de la antena"), el("b", {}, "+" + g + " dBi")),
+      el("div", { class: "pirerow big" }, el("span", {}, "Potencia radiada (PIRE)"), el("b", {}, fmtPot(Math.round(pire * 10) / 10))),
+      el("p", { class: pire > lim + 6 ? "warn" : "muted" }, pire > lim + 6
+        ? "⚠ La PIRE supera en más de 6 dB el límite de potencia de la región " + reg + " (" + lim + " dBm). Si tu norma limita la PIRE, bajá la potencia del nodo unos " + Math.max(1, bajar - 6) + " dB o usá una antena de menos ganancia."
+        : "El límite de potencia de la región " + reg + " es " + lim + " dBm a la salida del equipo; muchas normas permiten además hasta 6 dBi de antena (PIRE " + (lim + 6) + " dBm). Revisá la norma de tu país."),
+      perd > 3 ? el("p", { class: "warn" }, "⚠ El cable se come " + perd.toFixed(1).replace(".", ",") + " dB: más de la mitad de la potencia. Acortalo, usá un cable de menos pérdida o poné el nodo junto a la antena (arriba del mástil) y llevá hasta ahí la alimentación.") : null].filter(Boolean));
+  };
+  for (const x of [inG, inC, inL, inN]) x.addEventListener("input", calc);
+  calc();
+  const fila = (k, v, d) => el("div", { class: "potkv" }, el("span", { class: "muted" }, k), el("b", {}, v), d ? el("small", { class: "muted" }, d) : null);
+  const barra = () => {
+    if (!p) return null;
+    const ref = Math.max(p.placaMax, p.limReg, 30);
+    const pos = (d) => Math.max(0, Math.min(100, 100 * mW(d) / mW(ref))) + "%";
+    return el("div", { class: "potescala", role: "img", "aria-label": "Usada " + p.usada + " dBm, máximo de la placa " + p.placaMax + " dBm, límite de la región " + p.limReg + " dBm" },
+      el("div", { class: "potrel" }, el("i", { class: "usada", style: "width:" + pos(p.usada) })),
+      el("span", { class: "marca placa", style: "left:" + pos(p.placaMax), title: "Máximo de la placa" }, "placa " + p.placaMax),
+      el("span", { class: "marca region", style: "left:" + pos(p.limReg), title: "Límite de la región" }, reg + " " + p.limReg),
+      el("small", { class: "muted" }, "Escala en milivatios (lineal): cada 3 dB es el doble de potencia."));
+  };
+  m.append(el("div", { class: "setbody" },
+    el("header", { class: "ph" }, el("div", {}, el("h2", {}, "Potencia y antena"), el("small", { class: "muted" }, "Cuánto transmite tu nodo, cuánto puede dar su placa y qué antena le conviene."))),
+    el("div", { class: "form" },
+      secH("Potencia de transmisión"),
+      !p ? el("div", { class: "card" }, "Conectá el nodo para ver su potencia. Mientras tanto, la guía de antena de abajo usa la banda de 915 MHz (región ANZ, la que corresponde a Argentina).")
+        : el("div", { class: "card" },
+          !p.tx ? el("p", { class: "warn" }, "⚠ La transmisión está desactivada: el nodo solo escucha.") : null,
+          fila("Usada ahora", p.tx ? fmtPot(p.usada) : "— (transmisión apagada)", p.pedido ? "Configurada en " + p.pedido + " dBm" + (p.pedido > p.usada ? ", pero se limita a " + p.usada + " dBm." : ".") : "Configurada en 0: «la máxima permitida» por la región y la placa."),
+          fila("Máximo de la placa", fmtPot(p.placaMax) + (p.aprox ? " (aprox.)" : ""), (p.hw ? p.hw.replace(/_/g, " ") : "Placa sin informar") + (p.chip ? " · chip " + p.chip : "") + (p.placaMax > 22 && p.pl ? " con amplificador" : "") + "." + (p.aprox ? " Sin dato para esta placa: se toma el máximo habitual de los chips SX1262." : "") + (p.nota ? " " + p.nota : "")),
+          fila("Límite de la región " + p.reg, p.r ? fmtPot(p.limReg) : "—", p.r ? "Banda " + String(p.r[0]).replace(".", ",") + "–" + String(p.r[1]).replace(".", ",") + " MHz." + (p.lic ? " Con licencia de radioaficionado el firmware no aplica este límite." : "") : "Región sin elegir: el nodo no transmite."),
+          barra(),
+          p.usada < p.placaMax && p.usada < p.limReg ? el("p", { class: "muted" }, "Podés subir hasta " + Math.min(p.placaMax, p.limReg) + " dBm, pero antes conviene una mejor antena o más altura: cada 6 dB de mejora en la antena duplica el alcance, y no gasta batería ni ocupa más el canal.") : null,
+          el("div", { class: "rowbtn" }, el("button", { class: "btn ghost", onclick: () => setView("radio", "radio.lora") }, "Cambiar la potencia (Radio → LoRa)"))),
+      secH("Antena recomendada para " + banda + (p ? " (región " + reg + ")" : "")),
+      el("div", { class: "card" },
+        fila("Frecuencia central", String(Math.round(f * 10) / 10).replace(".", ",") + " MHz", "Longitud de onda " + cm(lam) + "."),
+        fila("Cuarto de onda (λ/4)", cm(lam / 4 * 0.95), "Látigo simple sobre un plano de tierra (radiales o chasis metálico). ~2 dBi."),
+        fila("Media onda (λ/2)", cm(lam / 2 * 0.95), "Dipolo o antena de goma «larga»: no necesita plano de tierra. ~2–3 dBi."),
+        fila("5/8 de onda", cm(lam * 5 / 8 * 0.95), "Más ganancia hacia el horizonte (~3–5 dBi) en vehículo o mástil."),
+        el("small", { class: "muted" }, "Largos del elemento radiante con factor 0,95 (alambre); ajustalos midiendo la ROE."),
+        el("ul", { class: "tips" }, [
+          "<b>Portátil o en el bolsillo:</b> látigo de λ/2 o λ/4 de buena calidad, cortado para " + banda + ". Las antenas «de regalo» muchas veces están para otra banda.",
+          "<b>Base fija en altura:</b> colineal omnidireccional de 5 a 8 dBi, vertical. En zona de montaña conviene 5–6 dBi: las de mucha ganancia aplastan el haz y dejan sin cobertura los valles de abajo.",
+          "<b>Enlace punto a punto</b> (por ejemplo, entre un cerro y una base): Yagi de 9 a 13 dBi apuntada al otro extremo, con la misma polarización (vertical) en las dos puntas.",
+          "Todas las antenas de la red con <b>polarización vertical</b>: una antena acostada pierde 20 dB o más con las demás.",
+          "<b>La altura vale más que la potencia:</b> subir la antena por encima de árboles y techos rinde mucho más que pasar de 22 a 30 dBm.",
+        ].map((t) => { const li = el("li", {}); li.innerHTML = t; return li; }))),
+      secH("Acoplamiento (que la potencia llegue a la antena)"),
+      el("div", { class: "card" },
+        el("ul", { class: "tips" }, [
+          "<b>Impedancia de 50 Ω</b> en todo el camino: placa, cable, conectores y antena.",
+          "<b>ROE (VSWR) de 1,5:1 o menos</b> en la frecuencia de tu región (pérdida de retorno de 14 dB o más). Medila con un analizador de antenas o un NanoVNA y ajustá el largo del elemento. Con 2:1 todavía funciona (se refleja un 11 %); con 3:1 se pierde un 25 % y la placa sufre.",
+          "<b>Conector de esta placa: " + (p && p.conector ? p.conector : "revisá cuál tiene") + ".</b> Los IPEX (U.FL) aguantan pocas conexiones (unas 30) y se aflojan: usá un pigtail IPEX→SMA corto y fijalo al gabinete.",
+          "Ojo con <b>SMA y RP-SMA</b>: se enroscan igual pero el pin central es al revés; si no hace contacto, la antena «está» pero no transmite.",
+          "<b>Nunca transmitas sin antena</b> (ni con el cable suelto): la potencia vuelve a la placa y puede quemar la etapa de salida, sobre todo en las placas con amplificador.",
+          "Cable lo más corto posible y de baja pérdida en tramos largos (ver la calculadora). Cada adaptador o conector suma unos 0,2 dB.",
+          "En exterior: sellá los conectores con cinta autosoldable y encima cinta aisladora, poné una gota de agua (curva hacia abajo) en el cable y conectá el mástil a tierra con un descargador de rayos coaxial.",
+        ].map((t) => { const li = el("li", {}); li.innerHTML = t; return li; }))),
+      secH("Calculadora de potencia radiada"),
+      el("div", { class: "card picalc" },
+        el("label", {}, "Ganancia de la antena (dBi)", inG), el("label", {}, "Cable", inC), el("label", {}, "Largo del cable (m)", inL), el("label", {}, "Conectores y adaptadores", inN)),
+      res,
+      el("p", { class: "muted" }, "En Argentina, la banda de 915–928 MHz es de uso compartido sin autorización (Resolución ENACOM 581/2018) y los equipos de espectro ensanchado se rigen por la norma técnica de la Resolución ENACOM 1132/2023. Confirmá ahí los límites de potencia y de ganancia de antena."))));
 }
 function avisosNodo() {
   const out = [], lora = S.cfg.lora, fw = (S.meta && S.meta.firmwareVersion) || "";
@@ -2093,7 +2247,7 @@ function renderNodesTable() {
   const head = el("thead", {}, el("tr", {}, th("name", "Nodo"), el("th", {}, "Modelo"), th("lastHeard", "Última vez"), th("snr", "SNR"), th("hops", "Conexión"), th("battery", "Batería"), th("dist", "Distancia"), el("th", {}, "")));
   const mkRow = ({ n, dist }) => el("tr", { class: (n.num === S.me ? "me" : "") + " vrow" },
       el("td", {}, el("div", { class: "cellnode" }, n.num === S.me ? el("span", { class: "favbtn ph" }, "") : favBtn(n), stDot(n), avatar(n, 30), el("div", { class: "nlink", title: "Ver detalle", onclick: () => openNodeSheet(n.num) }, el("b", {}, nodeName(n) + (n.num === S.me ? " (vos)" : "")), el("small", {}, nodeId(n.num) + " · "), n.otraRadio ? el("small", { class: "otraradio", title: OTRA_RADIO_TIP }, "otra radio") : null, el("small", { class: "rolebadge " + roleGroup(n) }, roleLabel(n)), n.num !== S.me && isOffline(n) ? el("small", { class: "offbadge" }, "desconectado") : null))),
-      el("td", {}, n.user ? enumName(Mesh.HardwareModel, n.user.hwModel) : "—"),
+      el("td", {}, n.user ? enumName(HWM, n.user.hwModel) : "—"),
       el("td", {}, ago(n.lastHeard)),
       el("td", { class: n.snr == null ? "" : n.snr >= 3 ? "snr-g" : n.snr >= -7 ? "snr-w" : "snr-b" }, n.snr != null ? n.snr.toFixed(1) + " dB" : "—"),
       el("td", {}, n.num === S.me ? "Este nodo" : n.hops == null ? (n.viaMqtt ? "Vía MQTT" : "Desconocido") : (n.hops === 0 ? "Directo" : n.hops + (n.hops === 1 ? " salto" : " saltos")) + (n.viaMqtt ? ", vía MQTT" : "")),
@@ -2128,7 +2282,7 @@ window.__csv = csvCell;
 function exportNodes() {
   const head = "id,nombre_largo,nombre_corto,modelo,ultima_vez,snr,saltos,bateria,lat,lon,alt\n";
   const q = csvCell;
-  const body = nodeList().map((n) => [nodeId(n.num), q(n.user && n.user.longName), q(n.user && n.user.shortName), n.user ? enumName(Mesh.HardwareModel, n.user.hwModel) : "", n.lastHeard ? new Date(n.lastHeard * 1000).toISOString() : "", n.snr ?? "", n.hops ?? "", n.battery ?? "", n.pos ? n.pos.lat : "", n.pos ? n.pos.lon : "", n.pos ? n.pos.alt : ""].join(",")).join("\n");
+  const body = nodeList().map((n) => [nodeId(n.num), q(n.user && n.user.longName), q(n.user && n.user.shortName), n.user ? enumName(HWM, n.user.hwModel) : "", n.lastHeard ? new Date(n.lastHeard * 1000).toISOString() : "", n.snr ?? "", n.hops ?? "", n.battery ?? "", n.pos ? n.pos.lat : "", n.pos ? n.pos.lon : "", n.pos ? n.pos.alt : ""].join(",")).join("\n");
   download("nodos-lora-mesh.csv", new Blob([head + body], { type: "text/csv" }));
 }
 function download(name, blob) {
@@ -3157,7 +3311,7 @@ function showInfo() {
   if (mp && n.num !== S.me) dist = fmtDist(hav(mp.lat, mp.lon, n.pos.lat, n.pos.lon)) + " al " + compass(bearing(mp.lat, mp.lon, n.pos.lat, n.pos.lon));
   const t = S.tele.get(n.num) || {}, dm = t.device && t.device.last, em = t.env && t.env.last;
   const hopsTxt = n.num === S.me ? "Este nodo" : n.hops == null ? (n.viaMqtt ? "Vía MQTT (sin dato de saltos)" : "Sin dato") : (n.hops === 0 ? "Directo (0 saltos)" : n.hops + (n.hops === 1 ? " salto" : " saltos")) + (n.viaMqtt ? " · vía MQTT" : "");
-  box.append(el("div", { class: "infohead" }, el("b", {}, nodeName(n)), n.num !== S.me ? favBtn(n, "big") : null), el("small", {}, nodeId(n.num) + (n.user ? " · " + enumName(Mesh.HardwareModel, n.user.hwModel) : "") + (n.user ? " · " + roleLabel(n) : "")),
+  box.append(el("div", { class: "infohead" }, el("b", {}, nodeName(n)), n.num !== S.me ? favBtn(n, "big") : null), el("small", {}, nodeId(n.num) + (n.user ? " · " + enumName(HWM, n.user.hwModel) : "") + (n.user ? " · " + roleLabel(n) : "")),
     (() => { const st = nodeStatus(n); return el("div", { class: "infokv" }, stDot(n), el("b", { style: "color:" + ST_COL[st.k] }, ST_LBL[st.k]), el("small", {}, st.why.length ? " · " + st.why.join(" · ") : ""), st.k === "panic" ? el("button", { class: "mini ack", onclick: () => ackAlert(n.num) }, "Marcar atendida") : null); })(),
     el("div", {}, "Posición: " + n.pos.lat.toFixed(5) + ", " + n.pos.lon.toFixed(5)),
     el("div", { class: "infokv" }, el("span", {}, "⛰ Altura s. n. m.: "), el("b", {}, n.pos.alt != null && (n.pos.alt || n.pos.alt === 0) && n.pos.alt !== 0 ? Math.round(n.pos.alt) + " m" : "sin dato")),
@@ -3289,7 +3443,7 @@ function buildReport(o) {
     const mi = { ...(S.myInfo || {}), ...(S.metaObj || {}) };
     h += `<section><h2>Nodo local</h2><div class="grid2">${kv([
       ["Nombre", me ? nodeName(me) : "—"], ["Nombre corto", me ? nodeShort(me) : "—"], ["ID de nodo", nodeId(S.me)], ["Número de nodo", S.me],
-      ["Modelo de hardware", me && me.user ? enumName(Mesh.HardwareModel, me.user.hwModel) : mi.hwModel], ["Rol", me && me.user ? enumName(C.Config_DeviceConfig_Role, me.user.role) : (dev ? enumName(C.Config_DeviceConfig_Role, dev.role) : "")],
+      ["Modelo de hardware", me && me.user ? enumName(HWM, me.user.hwModel) : mi.hwModel], ["Rol", me && me.user ? enumName(C.Config_DeviceConfig_Role, me.user.role) : (dev ? enumName(C.Config_DeviceConfig_Role, dev.role) : "")],
       ["Radioaficionado licenciado", me && me.user ? yn(me.user.isLicensed) : undefined], ["Firmware", mi.firmwareVersion], ["Reinicios", mi.rebootCount], ["Entorno PlatformIO", mi.pioEnv],
       ["WiFi / Bluetooth / Ethernet", mi.hasWifi !== undefined ? [yn(mi.hasWifi), yn(mi.hasBluetooth), yn(mi.hasEthernet)].join(" / ") : undefined],
     ])}${kv([
@@ -3321,7 +3475,7 @@ function buildReport(o) {
       const n = S.nodes.get(id) || { num: id }, cnt = msgs.filter((m) => m.from === id).length;
       const dst = mp && n.pos && id !== S.me ? fmtDist(hav(mp.lat, mp.lon, n.pos.lat, n.pos.lon)) + " al " + compass(bearing(mp.lat, mp.lon, n.pos.lat, n.pos.lon)) : "";
       const sig = id === S.me ? "—" : (n.snr != null ? n.snr.toFixed(1) + " dB" : "—") + "<br>" + (n.hops != null ? (n.hops === 0 ? "directo" : n.hops + (n.hops === 1 ? " salto" : " saltos")) : "");
-      return `<tr><td><b>${esc(nodeName(n))}</b>${n.user ? `<br><span class="muted">${esc(nodeShort(n))}</span>` : ""}${id === S.me ? ' <span class="tag">este nodo</span>' : ""}</td><td class="mono nw">${nodeId(id)}</td><td>${n.user ? esc(enumName(Mesh.HardwareModel, n.user.hwModel)) + "<br><span class=\"muted\">" + esc(enumName(C.Config_DeviceConfig_Role, n.user.role)) + "</span>" : "—"}</td><td class="r">${cnt}</td><td class="nw">${n.lastHeard ? esc(fDT(n.lastHeard * 1000)).replace(", ", "<br>") : "—"}</td><td class="nw">${sig}</td><td class="nw">${n.battery != null ? esc(battText(n.battery)) : "—"}</td><td class="mono">${n.pos ? n.pos.lat.toFixed(4) + ", " + n.pos.lon.toFixed(4) : "—"}${dst ? "<br>" + esc(dst) : ""}</td></tr>`;
+      return `<tr><td><b>${esc(nodeName(n))}</b>${n.user ? `<br><span class="muted">${esc(nodeShort(n))}</span>` : ""}${id === S.me ? ' <span class="tag">este nodo</span>' : ""}</td><td class="mono nw">${nodeId(id)}</td><td>${n.user ? esc(enumName(HWM, n.user.hwModel)) + "<br><span class=\"muted\">" + esc(enumName(C.Config_DeviceConfig_Role, n.user.role)) + "</span>" : "—"}</td><td class="r">${cnt}</td><td class="nw">${n.lastHeard ? esc(fDT(n.lastHeard * 1000)).replace(", ", "<br>") : "—"}</td><td class="nw">${sig}</td><td class="nw">${n.battery != null ? esc(battText(n.battery)) : "—"}</td><td class="mono">${n.pos ? n.pos.lat.toFixed(4) + ", " + n.pos.lon.toFixed(4) : "—"}${dst ? "<br>" + esc(dst) : ""}</td></tr>`;
     }).join("")}</table></section>`;
   }
   /* mensajes */
@@ -3972,6 +4126,7 @@ function viewSettings(m) {
     },
   });
   body.append(el("header", { class: "ph" }, el("div", {}, el("h2", {}, title), el("small", { class: "muted" }, subtitle)), f.saveBtn), f.node);
+  if (key === "lora") { const p = potenciaRadio(); if (p) body.insertBefore(el("div", { class: "banner aviso potinfo" }, el("span", {}, "Potencia: usa " + (p.tx ? fmtPot(p.usada) : "— (transmisión apagada)") + " · su placa da hasta " + fmtPot(p.placaMax) + (p.aprox ? " (aprox.)" : "") + " · límite de la región " + p.limReg + " dBm. «Potencia de TX» en 0 usa la máxima permitida."), el("button", { class: "mini", onclick: () => setView("antena") }, "Potencia y antena")), f.node); }
   if (key === "security" && S.cfg.security) body.append(securityExtra());
   if (key === "position") body.append(fixedPosBox());
   if (kind === "mod" && key === "cannedMessage") body.append(textBox("Mensajes predefinidos", "Frases de uso rápido que se eligen desde la pantalla o con un encoder del equipo. Separalas con la barra vertical ( | ). Máximo 200 caracteres en total.", 200, "getCannedMessageModuleMessagesRequest", "getCannedMessageModuleMessagesResponse", "setCannedMessageModuleMessages", "Recibido|Ok|En camino|Necesito apoyo|Sin novedad"));
@@ -5588,7 +5743,7 @@ function nsDraw() {
   const conn = me ? "Este nodo" : n.hops == null ? (n.viaMqtt ? "Vía MQTT (sin dato de saltos)" : "Sin dato") : (n.hops === 0 ? "Directo por radio" : n.hops + (n.hops === 1 ? " salto" : " saltos")) + (n.viaMqtt ? " · vía MQTT" : "");
   const kv = [
     ["Identificador", nodeId(num) + (n.user && n.user.shortName ? " · " + n.user.shortName : "")],
-    ["Modelo", n.user ? enumName(Mesh.HardwareModel, n.user.hwModel) : "—"],
+    ["Modelo", n.user ? enumName(HWM, n.user.hwModel) : "—"],
     ["Función", roleLabel(n)],
     ["Visto", n.lastHeard ? ago(n.lastHeard) + " (" + hhmm(n.lastHeard * 1000) + ")" : "Nunca"],
     !me ? ["Conexión", conn] : null,

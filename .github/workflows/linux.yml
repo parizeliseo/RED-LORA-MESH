@@ -50,7 +50,7 @@ jobs:
           dpkg-deb -f OPEN-SOURCE-PARIZ-Linux-*-amd64.deb Package Version Architecture
           dpkg-deb -f OPEN-SOURCE-PARIZ-Linux-*-arm64.deb Architecture | grep -qx arm64
           dpkg-deb -e OPEN-SOURCE-PARIZ-Linux-*-amd64.deb control && grep -q 60-open-source-pariz.rules control/postinst
-          head -c 4 linux-unpacked/open-source-pariz.bin | od -c | grep -q ELF
+          [ "$(head -c 4 linux-unpacked/open-source-pariz.bin | tail -c 3)" = "ELF" ]  # el ejecutable real es un binario, no el lanzador
 
       - name: Prueba de humo (sin instalar)
         working-directory: windows

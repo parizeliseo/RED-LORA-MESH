@@ -69,7 +69,7 @@
   BleGatt.prototype.getPrimaryService = function (u) {
     u = norm(u);
     var s = this._svcs.filter(function (x) { return x.uuid === u; })[0];
-    if (!s) return Promise.reject(mkErr("NotFoundError", "El equipo no tiene el servicio de la red LoRa Mesh. ¿Es un nodo LoRa Mesh?"));
+    if (!s) return Promise.reject(mkErr("NotFoundError", "El equipo no tiene el servicio que se busca (" + u + "). ¿Es un nodo de la red elegida?"));
     return Promise.resolve(new BleService(this.device, u, s.chars));
   };
 

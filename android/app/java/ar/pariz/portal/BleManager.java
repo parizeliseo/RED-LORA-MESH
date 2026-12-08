@@ -46,6 +46,8 @@ import java.util.UUID;
  */
 class BleManager {
     static final UUID MESH_SVC = UUID.fromString("6ba1b218-15a8-461f-9fa8-5dcae273eafd");
+    /* nodos MeshCore: servicio UART de Nordic */
+    static final UUID NUS_SVC = UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
     static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
 
     final MainActivity act;
@@ -139,7 +141,7 @@ class BleManager {
                 if (nm != null) f.name = nm;
                 f.rssi = r.getRssi();
                 boolean svc = false;
-                if (rec != null && rec.getServiceUuids() != null) for (ParcelUuid u : rec.getServiceUuids()) if (MESH_SVC.equals(u.getUuid())) svc = true;
+                if (rec != null && rec.getServiceUuids() != null) for (ParcelUuid u : rec.getServiceUuids()) if (MESH_SVC.equals(u.getUuid()) || NUS_SVC.equals(u.getUuid())) svc = true;
                 f.mesh = f.mesh || svc || looksMesh(f.name);
                 act.ui.post(refresh);
             }

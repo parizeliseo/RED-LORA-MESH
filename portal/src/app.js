@@ -17,7 +17,8 @@ import * as NPort from "./pb/portnums_pb.js";
 import FIELD_META from "./meta.json";
 import qrcode from "qrcode-generator";
 import jsQR from "jsqr";
-const PORTAL_VER = "1.16", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
+import { MeshCore, abrirSerie, abrirBLE, bytesTexto, PUBLICO, TIPOS } from "./meshcore.js";
+const PORTAL_VER = "1.17", PORTAL_BUILD = "__BUILD__"; /* la fecha la pone build.mjs al compilar */
 const IS_APP = typeof window !== "undefined" && !!window.AndroidBridge; /* app de Android: Bluetooth, USB, archivos e impresión los da el teléfono */
 const IS_DESK = typeof window !== "undefined" && !!window.__escritorio; /* aplicación de Windows: red, puente MQTT, avisos e impresión los da el programa */
 const ESC = () => (IS_DESK ? window.__escritorio : null);
@@ -969,6 +970,7 @@ function addMessage(m) {
   else if (!mine) { notifyIncoming(msg); notifyMsg(msg, false); }
   const key = convOf(msg);
   if (!mine && !viendoConv(key)) { if (!S.unread[key]) S.unreadMen[key] = false; S.unread[key] = (S.unread[key] || 0) + 1; if (msg.mencion) S.unreadMen[key] = true; }
+  if (!mine && !msg.dm) puenteDesdeLm(msg);
   scheduleRefresh("msgs"); persistSoon();
 }
 function setMsgState(id, st, why) {
@@ -1144,7 +1146,8 @@ function emFields(o, onChange) { /* controles compartidos por el cuadro de alert
   return { f, read, rows, sync };
 }
 function openPanic() {
-  const chans = activeChans(), pos = mePos();
+  const chans = S.eco === "meshcore" ? [] : activeChans(), mcChans = S.eco !== "lora" && mcListo() ? S.mc.canales : [];
+  const pos = mePos() || (S.eco !== "lora" && S.mc.self && (S.mc.self.lat || S.mc.self.lon) ? { lat: S.mc.self.lat, lon: S.mc.self.lon } : null);
   const cnt = el("div", { class: "emprev" });
   const fl = emFields(emCfg(), () => upd());
   const cur = () => emBuild(fl.read(), pos);
@@ -1155,16 +1158,19 @@ function openPanic() {
     if (r.err) return toast(r.err, "err");
     if (!r.text) return toast("Escribí el mensaje de alerta", "err");
     if (n > 200) return toast("El mensaje supera los 200 bytes", "err");
-    if (!chans.length) return toast("No hay canales cargados todavía: conectá el nodo", "err");
+    if (!chans.length && !mcChans.length) return toast("No hay canales cargados todavía: conectá el nodo", "err");
     send.disabled = true; send.textContent = "Enviando…";
     logEvent("panicout", S.me, r.text);
     for (const ch of chans) { dispatch({ text: r.text, dest: "broadcast", ch, tries: 0 }); await new Promise((x) => setTimeout(x, 700)); }
-    dlg.remove(); toast("ALERTA enviada a " + chans.length + (chans.length === 1 ? " canal" : " canales"), "ok");
-    S.conv = "ch" + chans[0]; setView("messages");
+    for (const c of mcChans) { await mcEnviar(recortarBytes(r.text, mcBytesMax("c" + c.idx)), "c" + c.idx); await new Promise((x) => setTimeout(x, 700)); } /* MeshCore admite textos más cortos */
+    const total = chans.length + mcChans.length;
+    dlg.remove(); toast("ALERTA enviada a " + total + (total === 1 ? " canal" : " canales"), "ok");
+    if (chans.length) { S.conv = "ch" + chans[0]; setView("messages"); } else { S.mc.conv = "c" + mcChans[0].idx; S.mc.tab = "msgs"; setView("meshcore"); }
   } }, "ENVIAR ALERTA A TODOS LOS CANALES");
   dlg.append(el("div", { class: "mbox panicbox" }, el("h3", { class: "panich" }, "🚨 EMERGENCIAS"),
-    el("small", { class: "muted" }, "El mismo mensaje se envía por LoRa a todos los canales activos (" + (chans.length ? chans.map((i) => "# " + chName(i)).join(", ") : "ninguno cargado") + "). Los mensajes directos no se usan para esta alerta."),
-    !connected() ? el("div", { class: "warn" }, "El nodo no está conectado: el envío va a fallar y se reintenta; después aparece “Reenviar mensaje”.") : null,
+    el("small", { class: "muted" }, "El mismo mensaje se envía por radio a todos los canales activos (" + ([...chans.map((i) => "# " + chName(i)), ...mcChans.map((c) => "# " + c.nombre + " (MeshCore)")].join(", ") || "ninguno cargado") + "). Los mensajes directos no se usan para esta alerta." + (mcChans.length ? " En MeshCore el texto se recorta a unos " + mcBytesMax("c0") + " bytes." : "")),
+    S.eco !== "meshcore" && !connected() ? el("div", { class: "warn" }, "El nodo no está conectado: el envío va a fallar y se reintenta; después aparece “Reenviar mensaje”.") : null,
+    S.eco === "meshcore" && !mcListo() ? el("div", { class: "warn" }, "El nodo MeshCore no está conectado: conectalo para poder enviar la alerta.") : null,
     !pos ? el("small", { class: "muted" }, "El nodo todavía no informó su posición: no se puede enviar la coordenada.") : null,
     ...fl.rows, cnt,
     el("div", { class: "mfoot" }, el("button", { class: "btn ghost", onclick: () => { dlg.remove(); setView("emerg"); } }, "Parámetros…"), el("button", { class: "btn ghost", onclick: () => dlg.remove() }, "Cancelar"), send)));
@@ -1287,6 +1293,7 @@ function scheduleRefresh(kind) {
     if ((k.has("nodes") || k.has("tele")) && nsNum != null) nsRedraw();
     if (k.has("alerts") || k.has("events")) { alertBar(); if (S.view === "guardia" && typeof updGuardia === "function") updGuardia(); }
     if (k.has("net")) { renderTopbar(); updRoute(); if (S.view === "settings" && S.sub === "portal.net") updNetView(); }
+    if (k.has("mc")) { renderSide(); renderTopbar(); renderBottom(); mcRedibujar(); if (S.view === "map") drawMap(); }
     if (k.has("nodes") || k.has("config") || k.has("side")) renderSide();
     if (k.has("nodes") || k.has("msgs")) renderRight();
     if (S.view === "messages") { if (k.has("msgs") || k.has("config")) renderConvList(); else if (k.has("nodes")) convSoon(); }
@@ -1393,7 +1400,7 @@ window.__net = { diagNode, scanNetwork, probeAlive, probeApi, rawFetch, hostsOf,
 /* ───────────────────────── barra lateral ───────────────────────── */
 const NAV = [["messages", "Mensajes", "M4 5h16v11H8l-4 4z"], ["map", "Mapa", "M9 4l6 2 5-2v14l-5 2-6-2-5 2V6z M9 4v14 M15 6v14"], ["topo", "Topología", "M6 6h.01 M18 6h.01 M12 18h.01 M6 6h12 M6 6l6 12 M18 6l-6 12"], ["settings", "Ajustes", "M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"], ["nodes", "Nodos", "M9 11a3 3 0 100-6 3 3 0 000 6z M3 20c0-3 3-5 6-5s6 2 6 5 M17 11a2.5 2.5 0 100-5 M17 15c2.5 0 4 1.5 4 4"]];
 const CFGNAV = [["radio", "Configuración de radio", "M12 11a1.5 1.5 0 100 3 1.5 1.5 0 000-3z M8.5 8a5 5 0 000 8 M15.5 8a5 5 0 010 8 M5.5 5a9 9 0 000 14 M18.5 5a9 9 0 010 14"], ["device", "Configuración del dispositivo", "M12 3v10 M8 7l4-4 4 4 M6 13h12v3a3 3 0 01-3 3H9a3 3 0 01-3-3z"], ["module", "Configuración del módulo", "M12 3l9 5-9 5-9-5z M3 12.5l9 5 9-5 M3 17l9 5 9-5"]];
-const TOOLNAV = [["tele", "Telemetría", "M3 12h4l3-8 4 16 3-8h4"], ["antena", "Potencia y antena", "M12 21V10 M12 10l-5-7h10z M5 9a9 9 0 0 1 0-6 M19 9a9 9 0 0 0 0-6"], ["console", "Módulo de consola", "M4 5h16v14H4z M7 9l3 3-3 3 M12 15h5"], ["emerg", "Parámetros de emergencia", "M12 3l9 16H3z M12 10v4 M12 17h.01"], ["guardia", "Novedades y guardia", "M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4"]];
+const TOOLNAV = [["tele", "Telemetría", "M3 12h4l3-8 4 16 3-8h4"], ["antena", "Potencia y antena", "M12 21V10 M12 10l-5-7h10z M5 9a9 9 0 0 1 0-6 M19 9a9 9 0 0 0 0-6"], ["meshcore", "MeshCore", "M5 12a7 7 0 0 1 14 0 M8.5 12a3.5 3.5 0 0 1 7 0 M12 12v9 M3 21h18"], ["console", "Módulo de consola", "M4 5h16v14H4z M7 9l3 3-3 3 M12 15h5"], ["emerg", "Parámetros de emergencia", "M12 3l9 16H3z M12 10v4 M12 17h.01"], ["guardia", "Novedades y guardia", "M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4"]];
 const IC = { batt: "M3 8h16v8H3z M21 11v2", bolt: "M13 2L4 14h7l-1 8 9-12h-7z", chip: "M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4", pulse: "M3 12h4l3-8 4 16 3-8h4", sun: "M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2", moon: "M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z", usb: "M12 3v12 M8 7l4-4 4 4 M9 15a3 3 0 106 0" };
 const icon = (d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ic"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); s.append(p); return s; };
 
@@ -1410,6 +1417,12 @@ function setView(v, sub) {
 }
 function renderBottom() { /* barra inferior para celulares: secciones principales siempre a mano */
   let bn = $("#bottomnav"); if (!bn) { bn = el("nav", { id: "bottomnav" }); document.body.append(bn); }
+  if (S.eco === "meshcore") { /* en modo MeshCore la barra lleva a sus pantallas */
+    const mc = S.mc, it = [["msgs", "Mensajes", "M4 5h16v11H8l-4 4z"], ["contactos", "Contactos", "M9 11a3 3 0 100-6 3 3 0 000 6z M3 20c0-3 3-5 6-5s6 2 6 5"], ["map", "Mapa", "M9 4l6 2 5-2v14l-5 2-6-2-5 2V6z M9 4v14 M15 6v14"], ["nodo", "Nodo", "M12 11a1.5 1.5 0 100 3 1.5 1.5 0 000-3z M8.5 8a5 5 0 000 8 M15.5 8a5 5 0 010 8"]], n = mcSinLeer();
+    bn.replaceChildren(...it.map(([k, label, d]) => el("button", { class: (k === "map" ? S.view === "map" : S.view === "meshcore" && mc.tab === k) ? "on" : "", onclick: () => { if (k === "map") return setView("map"); mc.tab = k; setView("meshcore"); } }, icon(d), el("span", {}, label), k === "msgs" && n ? el("i", { class: "bdg" }, n > 99 ? "99+" : String(n)) : null)),
+      el("button", { class: document.body.classList.contains("drawer") ? "on" : "", onclick: () => toggleDrawer() }, icon("M4 6h16 M4 12h16 M4 18h16"), el("span", {}, "Más")));
+    return;
+  }
   const unread = Object.values(S.unread).reduce((a, b) => a + b, 0);
   const items = ["messages", "map", "topo", "nodes"].map((id) => NAV.find((n) => n[0] === id)).filter(Boolean);
   bn.replaceChildren(...items.map(([id, label, d]) => el("button", { class: S.view === id ? "on" : "", onclick: () => { if (id === "messages") S.convLista = true; setView(id); } }, icon(d), el("span", {}, label), id === "messages" && unread ? el("i", { class: "bdg" }, unread > 99 ? "99+" : String(unread)) : null)),
@@ -1432,7 +1445,9 @@ function blk(key, title, cls, ...body) {
 function renderSide() {
   const side = $("#side"); side.replaceChildren();
   if (!side.dataset.dw) { side.dataset.dw = 1; side.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.closest(".seg") && !b.classList.contains("blkh")) setTimeout(() => toggleDrawer(false), 0); }); } /* en el celular, tocar una opción cierra el menú */
-  side.append(el("div", { class: "brand" }, el("div", { class: "logo" }), el("div", {}, el("b", {}, "OPEN SOURCE PARIZ"), el("small", {}, "Sistema LoRa Mesh"))));
+  side.append(el("div", { class: "brand" }, el("div", { class: "logo" }), el("div", {}, el("b", {}, "OPEN SOURCE PARIZ"), el("small", {}, S.eco === "meshcore" ? "Sistema MeshCore" : S.eco === "ambos" ? "LoRa Mesh + MeshCore" : "Sistema LoRa Mesh"))));
+  side.append(el("div", { class: "ecobox" }, el("small", { class: "muted" }, "Ecosistema de trabajo"), ecoSelector()));
+  if (S.eco === "meshcore") return ladoMeshCore(side);
   const mid = el("div", { class: "sidemid" }); side.append(mid);
   mid.append(el("div", { class: "sec" }, "Navegación"));
   for (const [id, label, d] of NAV) mid.append(navBtn(id, label, d, id === "nodes" ? ` (${S.nodes.size})` : "", id === "messages" ? Object.values(S.unread).reduce((a, b) => a + b, 0) : 0));
@@ -1448,7 +1463,7 @@ function renderSide() {
     mid.append(el("button", { class: "nav ch" + (on ? " on" : "") + (stale ? " stale" : ""), title: stale ? "Último estado conocido: conectá el nodo" : "Canal " + ch.i + (ch.primary ? " (primario)" : ""), onclick: () => { if (stale) { toast("Conectá el nodo para usar este canal"); return; } abrirConv(key); } }, el("span", { class: "hash" }, "#"), el("span", {}, ch.name), el("small", { class: "chn" }, ch.primary ? "1ª" : String(ch.i)), u ? el("em", { class: "bd" }, u) : null));
   }
 
-  side.append(blk("tools", "Herramientas", "tools", TOOLNAV.map(([id, label, d]) => navBtn(id, label, d))));
+  side.append(blk("tools", "Herramientas", "tools", TOOLNAV.filter(([id]) => id !== "meshcore" || S.eco === "ambos").map(([id, label, d]) => navBtn(id, label + (id === "meshcore" && mcListo() ? " ●" : ""), d, "", id === "meshcore" && mcSinLeer() ? String(mcSinLeer()) : ""))));
   // Estado del módulo
   const me = S.nodes.get(S.me);
   const st = { [ST.DeviceDisconnected]: "Desconectado", [ST.DeviceConnecting]: "Conectando…", [ST.DeviceReconnecting]: "Reconectando…", [ST.DeviceConnected]: "Conectado", [ST.DeviceConfiguring]: "Descargando configuración…", [ST.DeviceConfigured]: "Conectado", [ST.DeviceRestarting]: "Reiniciando…" }[S.status] || "—";
@@ -1479,6 +1494,39 @@ function renderSide() {
   const btns = el("div", { class: "sidebtns" });
   if (connected()) btns.append(el("button", { class: "btn ghost", onclick: disconnect }, "Desconectar"));
   else btns.append(el("button", { class: "btn", onclick: () => openConnDialog() }, "Conectar nodo…"));
+  side.append(btns);
+}
+function ladoMeshCore(side) {
+  const s = S.mc, ok = mcListo(), mid = el("div", { class: "sidemid" }); side.append(mid);
+  const ir = (tab) => () => { s.tab = tab; setView("meshcore"); };
+  const b = (id, tab, label, d, badge) => el("button", { class: "nav" + ((tab ? S.view === "meshcore" && s.tab === tab : S.view === id) ? " on" : ""), onclick: tab ? ir(tab) : () => (id === "settings" ? setView("settings", "portal.snd") : setView(id)) }, icon(d), el("span", {}, label), badge ? el("em", { class: "bd" }, String(badge)) : null);
+  mid.append(el("div", { class: "sec" }, "MeshCore"),
+    b("meshcore", "msgs", "Mensajes", "M4 5h16v11H8l-4 4z", mcSinLeer()),
+    b("meshcore", "contactos", "Contactos" + (ok ? " (" + s.contactos.size + ")" : ""), "M9 11a3 3 0 100-6 3 3 0 000 6z M3 20c0-3 3-5 6-5s6 2 6 5 M17 11a2.5 2.5 0 100-5 M17 15c2.5 0 4 1.5 4 4"),
+    b("map", null, "Mapa", "M9 4l6 2 5-2v14l-5 2-6-2-5 2V6z M9 4v14 M15 6v14"),
+    b("meshcore", "nodo", "Nodo, radio y potencia", "M12 11a1.5 1.5 0 100 3 1.5 1.5 0 000-3z M8.5 8a5 5 0 000 8 M15.5 8a5 5 0 010 8"),
+    b("antena", null, "Potencia y antena", "M12 21V10 M12 10l-5-7h10z M5 9a9 9 0 0 1 0-6 M19 9a9 9 0 0 0 0-6"),
+    b("settings", null, "Ajustes del portal", "M12 8a4 4 0 100 8 4 4 0 000-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3"));
+  if (ok) {
+    mid.append(el("div", { class: "sec" }, "Canales (" + s.canales.length + ")"));
+    for (const c of s.canales) { const k = "c" + c.idx; mid.append(el("button", { class: "nav ch" + (S.view === "meshcore" && s.tab === "msgs" && s.conv === k ? " on" : ""), onclick: () => { s.conv = k; delete s.unread[k]; ir("msgs")(); } }, el("span", { class: "hash" }, "#"), el("span", {}, c.nombre), s.unread[k] ? el("em", { class: "bd" }, String(s.unread[k])) : null)); }
+  }
+  const y = s.self;
+  side.append(blk("estado", "Estado del nodo MeshCore", "",
+    el("div", { class: "devcard" }, el("div", { class: "avatar" + (ok ? "" : " off") }, ok ? (y.nombre || "?").slice(0, 2).toUpperCase() : "—"),
+      el("div", { class: "dc" }, el("b", {}, ok ? y.nombre : "Sin nodo"), el("small", {}, el("i", { class: "dot " + (ok ? "ok" : s.est === "conectando" ? "wait" : "off") }), ok ? (s.tr && s.tr.tipo === "bluetooth" ? "Bluetooth" : "USB") + " · " + (s.info && s.info.modelo ? s.info.modelo : "MeshCore") : s.est === "conectando" ? "Conectando…" : "Desconectado"))),
+    ok ? el("div", { class: "stats" },
+      el("div", {}, icon(IC.bolt), "Batería: ", el("b", {}, s.mv ? (s.mv / 1000).toFixed(2).replace(".", ",") + " V" : "—")),
+      el("div", {}, icon(IC.chip), "Firmware: ", el("b", {}, (s.info && s.info.version) || "—")),
+      el("button", { class: "potfila", onclick: () => setView("antena") }, el("span", {}, "Potencia TX: ", el("b", {}, y.tx + " dBm"), el("small", { class: "muted" }, " de " + y.txMax + " dBm")), el("span", { class: "potbar", "aria-hidden": "true" }, el("i", { style: "width:" + Math.max(3, Math.min(100, Math.round(100 * mW(y.tx) / mW(y.txMax || 22)))) + "%" })))) : null));
+  const curTh = document.documentElement.dataset.theme || "dark";
+  side.append(blk("version", "Versión del software", "", el("div", { class: "stats" }, el("div", {}, icon(IC.chip), "Portal: ", el("b", {}, PORTAL_VER + (IS_APP ? " (app)" : IS_DESK ? " (Windows)" : "")), el("small", { class: "muted" }, " · " + PORTAL_BUILD)))));
+  side.append(blk("apariencia", "Apariencia", "", el("div", { class: "seg" },
+    el("button", { class: curTh === "light" ? "on" : "", onclick: () => setTheme("light") }, icon(IC.sun), "Claro"),
+    el("button", { class: curTh === "dark" ? "on" : "", onclick: () => setTheme("dark") }, icon(IC.moon), "Oscuro"),
+    el("button", { class: curTh === "hc" ? "on" : "", title: "Oscuro con máximo contraste", onclick: () => setTheme("hc") }, "◐ Alto contraste"))));
+  const btns = el("div", { class: "sidebtns" });
+  btns.append(ok ? el("button", { class: "btn ghost", onclick: mcDesconectar }, "Desconectar") : el("button", { class: "btn", onclick: () => { s.tab = "msgs"; setView("meshcore"); } }, "Conectar nodo MeshCore…"));
   side.append(btns);
 }
 function setTheme(t) {
@@ -1523,11 +1571,13 @@ function a11ySweep(root) {
 }
 function renderMain() {
   const m = $("#main"); m.replaceChildren(); S.form = isCfgView() ? null : S.form;
-  if (!connected() && !(S.view === "settings" && (S.sub === "portal.net" || S.sub === "portal.snd" || S.sub === "portal.ops" || S.sub === "portal.perf" || S.sub === "portal.copia" || S.sub === "portal.gps" || S.sub === "portal.act")) && S.view !== "emerg" && S.view !== "guardia" && S.view !== "topo" && S.view !== "antena") return m.append(connectScreen());
+  if (S.eco === "meshcore" && !MC_VISTAS.has(S.view) && !(S.view === "settings" && String(S.sub).startsWith("portal."))) S.view = "meshcore";
+  if (S.eco === "lora" && S.view === "meshcore") S.view = "messages";
+  if (!connected() && !(S.view === "settings" && (S.sub === "portal.net" || S.sub === "portal.snd" || S.sub === "portal.ops" || S.sub === "portal.perf" || S.sub === "portal.copia" || S.sub === "portal.gps" || S.sub === "portal.act")) && S.view !== "emerg" && S.view !== "guardia" && S.view !== "topo" && S.view !== "antena" && S.view !== "meshcore" && !(S.view === "map" && mcListo())) return m.append(connectScreen());
   if (S.status === ST.DeviceConfiguring || S.status === ST.DeviceConnecting) m.append(el("div", { class: "banner" }, "Descargando la configuración del nodo… puede tardar unos segundos con muchos nodos."));
   { const b = bannerAct(); if (b) m.append(b); }
   if (connected() && S.status === ST.DeviceConfigured) for (const b of avisosNodo()) m.append(b);
-  ({ messages: viewMessages, nodes: viewNodes, tele: viewTele, map: viewMap, settings: viewSettings, radio: viewSettings, device: viewSettings, module: viewSettings, console: viewConsole, emerg: viewEmerg, guardia: viewGuardia, topo: viewTopo, antena: viewAntena }[S.view] || viewMessages)(m);
+  ({ messages: viewMessages, nodes: viewNodes, tele: viewTele, map: viewMap, settings: viewSettings, radio: viewSettings, device: viewSettings, module: viewSettings, console: viewConsole, emerg: viewEmerg, guardia: viewGuardia, topo: viewTopo, antena: viewAntena, meshcore: viewMeshCore }[S.view] || viewMessages)(m);
   a11ySweep(m); pestanasDeslizables(m);
 }
 /* Pestañas que no entran a lo ancho (celular): se deslizan en un solo renglón, la elegida queda a la
@@ -1691,7 +1741,7 @@ function filaPotencia() {
 const CABLES = [["RG-174 (fino, de los pigtails)", 0.95], ["RG-316", 0.85], ["RG-58", 0.5], ["RG-8X / mini-8", 0.36], ["LMR-240", 0.25], ["LMR-400 / RG-213 de baja pérdida", 0.13], ["LMR-600", 0.085]];
 const perdidaCable = (dbm900, f) => dbm900 * Math.sqrt(f / 900);
 function viewAntena(m) {
-  const p = potenciaRadio();
+  const p = potenciaRadio() || (mcListo() ? mcPotencia() : null);
   const reg = p ? p.reg : "ANZ", r = (p && p.r) || REGIONES.ANZ;
   const f = (r[0] + r[1]) / 2, lam = 299.792458 / f; /* metros */
   const cm = (x) => (x * 100).toFixed(1).replace(".", ",") + " cm";
@@ -1813,6 +1863,7 @@ function connectScreen() {
   return el("div", { class: "connect" },
     el("div", { class: "cc" },
       el("div", { class: "bigico" }, icon("M12 3v10 M8 7l4-4 4 4 M6 13h12v3a3 3 0 01-3 3H9a3 3 0 01-3-3z")),
+      el("div", { class: "ecoconn" }, el("small", { class: "muted" }, "¿Con qué red trabajás?"), ecoSelector("big")),
       el("h1", {}, "Conectá tu módulo LoRa Mesh"),
       el("p", { class: "muted" }, "Elegí cómo se conecta tu nodo: por cable USB, por Bluetooth o por la red (WiFi o cable de red / LAN)."),
       el("div", { class: "actions" },
@@ -1829,7 +1880,8 @@ function connectScreen() {
         el("li", {}, "Bluetooth: activalo en el nodo y desconectalo de otros equipos; el PIN aparece en la pantalla del nodo."),
         el("li", {}, "Red: el nodo necesita el WiFi (o Ethernet) configurado; usá su dirección IP, y " + (IS_APP ? "el celular" : "la PC") + " tiene que estar en la misma red."),
         el("li", {}, "Todo funciona sin internet: nada se envía a ningún servidor.")),
-      el("button", { class: "btn ghost", onclick: startDemo }, "Ver modo demo (sin nodo)")));
+      el("button", { class: "btn ghost", onclick: startDemo }, "Ver modo demo (sin nodo)"),
+      S.eco === "ambos" ? el("p", { class: "muted mcaviso" }, "¿Tu nodo tiene firmware MeshCore? ", el("button", { class: "mini", onclick: () => setView("meshcore") }, "Conectarlo en MeshCore")) : null));
 }
 
 /* ── Mensajes ──
@@ -2688,9 +2740,9 @@ function buildDump() {
 function exportDump() { download("lora-mesh-volcado-completo.json", new Blob([JSON.stringify(buildDump(), null, 1)], { type: "application/json" })); }
 
 /* ───────────────────────── mapa sin conexión con capas ───────────────────────── */
-const LAYER_DEFAULT = { grid: true, nodes: true, labels: true, activeOnly: false, rings: true, links: true, neigh: false, tracks: false, coverage: false, waypoints: true, color: "estado", stv: 1, base: "osm", over: {}, graticule: false };
+const LAYER_DEFAULT = { meshcore: true, grid: true, nodes: true, labels: true, activeOnly: false, rings: true, links: true, neigh: false, tracks: false, coverage: false, waypoints: true, color: "estado", stv: 1, base: "osm", over: {}, graticule: false };
 const LAYER_DEFS = [
-  ["Capas del módulo", [["nodes", "Nodos"], ["labels", "Etiquetas de nombre"], ["activeOnly", "Solo nodos activos (últimas 2 h)"], ["links", "Enlaces directos (color por SNR)"], ["neigh", "Vecinos reportados (NeighborInfo)"], ["tracks", "Rastros de movimiento"], ["coverage", "Cobertura medida (puntos por SNR)"], ["waypoints", "Waypoints compartidos"]]],
+  ["Capas del módulo", [["nodes", "Nodos"], ["labels", "Etiquetas de nombre"], ["activeOnly", "Solo nodos activos (últimas 2 h)"], ["links", "Enlaces directos (color por SNR)"], ["neigh", "Vecinos reportados (NeighborInfo)"], ["tracks", "Rastros de movimiento"], ["coverage", "Cobertura medida (puntos por SNR)"], ["waypoints", "Waypoints compartidos"], ["meshcore", "Contactos MeshCore"]]],
   ["Referencias", [["grid", "Cuadrícula y escala"], ["rings", "Anillos de distancia"]]],
 ];
 try { Object.assign(S.map, { L: { ...LAYER_DEFAULT, ...(JSON.parse(localStorage.getItem("meshportal:layers") || "{}")) }, ext: [] }); } catch (e) { Object.assign(S.map, { L: { ...LAYER_DEFAULT }, ext: [] }); }
@@ -2874,12 +2926,15 @@ function origin() {
   const p = mePos(); if (p) return p;
   const ps = [...S.nodes.values()].filter((n) => n.pos);
   if (ps.length) return { lat: ps[0].pos.lat, lon: ps[0].pos.lon };
+  const mc = S.mc.self && [S.mc.self, ...S.mc.contactos.values()].find((c) => c.lat || c.lon);
+  if (mc) return { lat: mc.lat, lon: mc.lon };
   return { lat: -40.15, lon: -71.35 };
 }
 function proj(lat, lon, o) { return { x: (lon - o.lon) * Math.cos((o.lat * Math.PI) / 180) * 111320, y: (lat - o.lat) * 110574 }; }
 function fitMap() {
   const o = origin(), c = $("#mapc"); if (!c) return;
   const pts = [...S.nodes.values()].filter((n) => n.pos).map((n) => proj(n.pos.lat, n.pos.lon, o));
+  if (S.map.L.meshcore && S.mc.self) for (const c of [...S.mc.contactos.values(), S.mc.self]) if (c.lat || c.lon) pts.push(proj(c.lat, c.lon, o));
   if (!pts.length) { S.map.cx = 0; S.map.cy = 0; S.map.mpp = 50; return; }
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   S.map.cx = (x0 + x1) / 2; S.map.cy = (y0 + y1) / 2;
@@ -3267,6 +3322,19 @@ function drawMap() {
       if (ralear && e.pri > 0) { const k = Math.floor((e.x + 12) / 64) + ":" + Math.floor(e.y / 16); if (ocup.has(k)) continue; ocup.add(k); }
       g.fillText((e.fav ? "★ " : "") + nodeShort(e.n), e.x + 12, e.y + 4);
     }
+  }
+  // 10) contactos del nodo MeshCore (rombos violetas)
+  if (L.meshcore && S.mc.self && S.eco !== "lora") {
+    const rombo = new Path2D(), pts = [...S.mc.contactos.values()].filter((c) => c.lat || c.lon);
+    if (S.mc.self.lat || S.mc.self.lon) pts.push({ ...S.mc.self, yo: true });
+    g.font = "11px system-ui,sans-serif"; g.textAlign = "left";
+    for (const c of pts) {
+      const s = P(c.lat, c.lon); if (s.sx < -20 || s.sy < -20 || s.sx > W + 20 || s.sy > H + 20) continue;
+      const r = c.yo ? 9 : 7; rombo.moveTo(s.sx, s.sy - r); rombo.lineTo(s.sx + r, s.sy); rombo.lineTo(s.sx, s.sy + r); rombo.lineTo(s.sx - r, s.sy); rombo.closePath();
+      if (L.labels) { g.fillStyle = tinta; g.fillText((c.yo ? "MeshCore · " : "") + c.nombre, s.sx + 12, s.sy + 4); }
+      any++;
+    }
+    g.fillStyle = "#a855f7"; g.fill(rombo); g.lineWidth = 1.5; g.strokeStyle = "#fff"; g.stroke(rombo);
   }
   S.map.visPrev = any; S.map.blink = blink; mapStatChips();
   if (!any && L.nodes) { g.fillStyle = css("--mut"); g.font = "14px system-ui,sans-serif"; g.textAlign = "left"; g.fillText("Ningún nodo informó su posición todavía.", 20, 30); }
@@ -5451,15 +5519,16 @@ function renderTopbar() {
   const mqDot = { on: "ok", connecting: "wait", error: "bad", wait: "wait", off: "off" }[q.st];
   bar.replaceChildren(...[
     el("button", { class: "chip menubtn", title: "Menú", "aria-label": "Abrir el menú", onclick: toggleDrawer }, "☰"),
-    el("div", { class: "tbtitle" }, el("b", {}, "OPEN SOURCE PARIZ"), el("small", {}, "Sistema LoRa Mesh · LoRa + MQTT")),
+    el("div", { class: "tbtitle" }, el("b", {}, "OPEN SOURCE PARIZ"), el("small", {}, S.eco === "meshcore" ? "Sistema MeshCore" : S.eco === "ambos" ? "LoRa Mesh + MeshCore · MQTT" : "Sistema LoRa Mesh · LoRa + MQTT")),
     el("div", { class: "grow" }),
     el("div", { class: "clock", id: "clock" }, el("span", { class: "ck1" }, el("small", {}, "UTC"), el("b", { class: "cu" }, "--:--:--")), el("span", { class: "ck1" }, el("small", {}, "Local"), el("b", { class: "cl" }, "--:--:--"), el("em", { class: "cz" }, ""))),
     el("button", { class: "chip panicchip", title: "Botón de pánico: enviar una alerta a todos los canales", "aria-label": "Emergencias: enviar una alerta a todos los canales", onclick: openPanic }, "🚨 ", el("span", { class: "pcl" }, "EMERGENCIAS"), el("span", { class: "pcs" }, "SOS")),
-    el("button", { class: "chip", title: "Estado del nodo conectado", onclick: () => setView(connected() ? "nodes" : "messages") }, icon("M12 3v10 M8 7l4-4 4 4 M6 13h12v3a3 3 0 01-3 3H9a3 3 0 01-3-3z"), el("i", { class: "dot " + lora[0] }), lora[1]),
+    S.eco !== "meshcore" ? el("button", { class: "chip", title: "Estado del nodo conectado", onclick: () => setView(connected() ? "nodes" : "messages") }, icon("M12 3v10 M8 7l4-4 4 4 M6 13h12v3a3 3 0 01-3 3H9a3 3 0 01-3-3z"), el("i", { class: "dot " + lora[0] }), lora[1]) : null,
+    S.eco !== "lora" ? el("button", { class: "chip mcchip", title: "Nodo MeshCore" + (S.mc.puente.on && S.eco === "ambos" ? " · puente " + (puenteActivo() ? "funcionando" : "esperando los dos nodos") : ""), onclick: () => { S.mc.tab = mcListo() ? S.mc.tab : "msgs"; setView("meshcore"); } }, icon("M5 12a7 7 0 0 1 14 0 M8.5 12a3.5 3.5 0 0 1 7 0 M12 12v9 M3 21h18"), el("i", { class: "dot " + (mcListo() ? "ok" : S.mc.est === "conectando" ? "wait" : "off") }), "MeshCore: " + (mcListo() ? S.mc.self.nombre : S.mc.est === "conectando" ? "conectando…" : "sin nodo") + (puenteActivo() ? " ⇄" : "")) : null,
     el("button", { class: "chip net " + (n.online === true ? "on" : n.online === false ? "off" : "unk"), title: netTip + " (clic para configurar)", onclick: () => setView("settings", "portal.net") },
       (() => { const s = icon(GLOBE); if (n.online === false) { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", "M4 4l16 16"); p.setAttribute("class", "slash"); s.append(p); } return s; })(), el("i", { class: "dot " + (n.online === true ? "ok" : n.online === false ? "bad" : "wait") }), el("b", {}, netLbl)),
-    IS_APP ? null : el("button", { class: "chip bridgechip " + (S.bridge.up ? "on " : "") + "pn-" + puenteNivel(), title: puenteTitulo(), "aria-label": puenteEtiqueta() + ". " + puenteTitulo().replace(/\n/g, ". "), onclick: () => (S.bridge.up ? openBridgePanel() : startBridge()), disabled: S.bridge.busy }, icon("M13 2L4 14h7l-1 8 9-12h-7z"), el("i", { class: "dot " + puenteNivel() }), puenteEtiqueta()),
-    el("button", { class: "chip", title: verTxt(q.err) || "Broker MQTT (clic para configurar)", onclick: () => setView("settings", "portal.net") }, icon(MQ_ICON), el("i", { class: "dot " + mqDot }), "MQTT: " + mqLbl + (q.queue.length ? " · " + q.queue.length + " en cola" : ""))].filter(Boolean));
+    IS_APP || S.eco === "meshcore" ? null : el("button", { class: "chip bridgechip " + (S.bridge.up ? "on " : "") + "pn-" + puenteNivel(), title: puenteTitulo(), "aria-label": puenteEtiqueta() + ". " + puenteTitulo().replace(/\n/g, ". "), onclick: () => (S.bridge.up ? openBridgePanel() : startBridge()), disabled: S.bridge.busy }, icon("M13 2L4 14h7l-1 8 9-12h-7z"), el("i", { class: "dot " + puenteNivel() }), puenteEtiqueta()),
+    S.eco === "meshcore" ? null : el("button", { class: "chip", title: verTxt(q.err) || "Broker MQTT (clic para configurar)", onclick: () => setView("settings", "portal.net") }, icon(MQ_ICON), el("i", { class: "dot " + mqDot }), "MQTT: " + mqLbl + (q.queue.length ? " · " + q.queue.length + " en cola" : ""))].filter(Boolean));
   tickClock();
 }
 function updRoute() {
@@ -5586,7 +5655,7 @@ function sysNotify(kind, conv, title, text) {
   } catch (e) {}
 }
 function clearNotif(conv) { if (IS_APP && window.AndroidBridge.clearNotif) { try { window.AndroidBridge.clearNotif(conv); } catch (e) {} } }
-function openConv(k) { if (!k) return; abrirConv(k); }
+function openConv(k) { if (!k) return; if (String(k).startsWith("mc:")) { S.mc.conv = k.slice(3); S.mc.tab = "msgs"; return setView("meshcore"); } abrirConv(k); }
 function notifyMsg(msg, alert) {
   const n = S.nodes.get(msg.from), who = n ? nodeName(n) : nameOf(msg.from), conv = convOf(msg);
   if (alert) return sysNotify("alerta", conv, "🚨 ALERTA de " + who, textoPlano(msg.text));
@@ -6115,10 +6184,387 @@ if (IS_DESK && ESC().enEvento) {
   ESC().enEvento("emergencia", () => openPanic());
   ESC().enEvento("parte", () => abrirParte());
 }
+/* ───────────────────────── MeshCore ─────────────────────────
+   Un nodo MeshCore (firmware "companion radio") se maneja desde Herramientas → MeshCore, al mismo
+   tiempo que el nodo LoRa Mesh si hay uno conectado: mensajes de canales y directos, contactos,
+   mapa, radio y potencia. Con los dos nodos conectados, el puente pasa los mensajes de un canal de
+   una red a un canal de la otra. Las dos redes no se entienden por aire: el puente es lo único que
+   las une, y solo mientras este portal esté abierto con los dos nodos conectados. */
+const MC_CONN = "meshportal:mc:conn", MC_PUENTE = "meshportal:mc:puente", MC_PREF = /^\[(MC|LM)\] /;
+const MC_MAX_MSGS = 3000, MC_LM_BYTES = 200, PUENTE_PAUSA = 4000;
+S.mc = { cli: null, tr: null, est: "off", self: null, info: null, mv: null, contactos: new Map(), canales: [], msgs: [], conv: "c0", tab: "msgs", unread: {}, error: "", rx: null, filtro: "",
+  puente: (() => { try { return { on: false, lm: 0, mc: 0, dir: "ambos", ...JSON.parse(localStorage.getItem(MC_PUENTE) || "{}") }; } catch (e) { return { on: false, lm: 0, mc: 0, dir: "ambos" }; } })(),
+  pc: { aMc: [], aLm: [], hechos: { aMc: 0, aLm: 0 }, ult: null, vistos: new Map(), corriendo: false } };
+const mcListo = () => S.mc.est === "ok" && !!S.mc.cli;
+/* Ecosistema de trabajo: las dos redes no comparten firmware ni protocolo. Se puede trabajar solo
+   con LoRa Mesh, solo con MeshCore (todo el portal pasa a mostrar la red MeshCore) o con las dos a la
+   vez, que es lo que permite el puente. */
+const ECO_KEY = "meshportal:ecosistema", ECOS = [["lora", "LoRa Mesh"], ["meshcore", "MeshCore"], ["ambos", "Las dos"]];
+const ECO_DESC = { lora: "Solo nodos LoRa Mesh", meshcore: "Solo nodos MeshCore", ambos: "LoRa Mesh y MeshCore, con puente" };
+S.eco = (() => { try { const v = localStorage.getItem(ECO_KEY); return ECOS.some(([k]) => k === v) ? v : "ambos"; } catch (e) { return "ambos"; } })();
+const MC_VISTAS = new Set(["meshcore", "map", "antena", "guardia", "emerg"]);
+function setEco(e) {
+  if (!ECOS.some(([k]) => k === e) || e === S.eco) return;
+  S.eco = e; try { localStorage.setItem(ECO_KEY, e); } catch (er) {}
+  if (e === "meshcore" && !MC_VISTAS.has(S.view) && !(S.view === "settings" && String(S.sub).startsWith("portal."))) { S.mc.tab = "msgs"; S.view = "meshcore"; }
+  if (e === "lora" && S.view === "meshcore") S.view = "messages";
+  toast("Ecosistema de trabajo: " + ECO_DESC[e], "ok");
+  scheduleRefresh("all");
+}
+function ecoSelector(cls) {
+  return el("div", { class: "seg eco " + (cls || ""), role: "radiogroup", "aria-label": "Ecosistema de trabajo" }, ...ECOS.map(([k, l]) => el("button", { class: S.eco === k ? "on" : "", role: "radio", "aria-checked": String(S.eco === k), title: ECO_DESC[k], onclick: () => setEco(k) }, l)));
+}
+const mcClave12 = (k) => String(k || "").slice(0, 12);
+const mcIdHist = () => "meshcore:" + (S.mc.self ? S.mc.self.clave.slice(0, 16) : "x") + ":msgs";
+const mcSinLeer = () => Object.values(S.mc.unread).reduce((a, b) => a + b, 0);
+function mcContacto(prefijo) { prefijo = String(prefijo || ""); if (!prefijo) return null; for (const c of S.mc.contactos.values()) if (c.clave.startsWith(prefijo)) return c; return null; }
+const mcNombreConv = (k) => { if (k[0] === "c") { const c = S.mc.canales.find((x) => x.idx === +k.slice(1)); return "# " + (c ? c.nombre : "Canal " + k.slice(1)); } const c = mcContacto(k.slice(1)); return c ? c.nombre : k.slice(1, 9) + "…"; };
+const mcBytesMax = (k) => (k[0] === "c" ? Math.max(40, 150 - bytesTexto(S.mc.self ? S.mc.self.nombre : "") - 2) : 150);
+const mcPersistir = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { if (!S.mc.self || !ALM.ok) return; if (S.mc.msgs.length > MC_MAX_MSGS) S.mc.msgs = S.mc.msgs.slice(-MC_MAX_MSGS); almGuardarLista(mcIdHist(), S.mc.msgs, (m) => hashTxt(m.id) ^ hashTxt(m.st || "")).catch(() => {}); }, 800); }; })();
+
+async function mcConectar(tipo, disp) {
+  if (S.mc.cli || S.mc.est === "conectando") return;
+  if (tipo === "serial" && !("serial" in navigator)) return toast("Este navegador no tiene USB (Web Serial). Usá Chrome, Edge o la aplicación.", "err");
+  if (tipo === "bluetooth" && !navigator.bluetooth) return toast("Este navegador no tiene Bluetooth web. Usá Chrome, Edge o la aplicación.", "err");
+  S.mc.est = "conectando"; S.mc.error = ""; scheduleRefresh("mc");
+  let tr = null;
+  try {
+    tr = tipo === "serial" ? await abrirSerie(disp) : await abrirBLE(disp);
+    const cli = new MeshCore(tr); S.mc.cli = cli; S.mc.tr = tr;
+    cli.on("cerrado", () => mcCortado());
+    cli.on("hayMensajes", () => mcSincronizar());
+    cli.on("confirmado", (o) => mcConfirmado(o));
+    cli.on("anuncio", () => mcContactosPronto());
+    cli.on("nuevoContacto", (o) => { o.pendiente = true; S.mc.contactos.set(o.clave, o); scheduleRefresh("mc"); });
+    cli.on("rx", (o) => { S.mc.rx = { snr: o.snr, rssi: o.rssi, t: Date.now() }; });
+    S.mc.self = await cli.presentarse();
+    try { S.mc.info = await cli.consultar(); } catch (e) { S.mc.info = null; }
+    try { await cli.ponerHora(); } catch (e) {}
+    S.mc.msgs = (await almLeerLista(mcIdHist()).catch(() => null)) || [];
+    await mcLeerContactos();
+    await mcLeerCanales();
+    try { S.mc.mv = await cli.bateria(); } catch (e) {}
+    S.mc.est = "ok";
+    try { localStorage.setItem(MC_CONN, JSON.stringify({ tipo, id: tr.id || "", nombre: S.mc.self.nombre, info: tr.info || null, t: Date.now() })); } catch (e) {}
+    toast("Conectado al nodo MeshCore «" + S.mc.self.nombre + "»", "ok");
+    scheduleRefresh("all");
+    await mcSincronizar();
+  } catch (e) {
+    const cancelado = e && e.name === "NotFoundError";
+    try { if (S.mc.cli) await S.mc.cli.cerrar(); else if (tr) await tr.cerrar(); } catch (er) {}
+    Object.assign(S.mc, { cli: null, tr: null, est: "off", error: cancelado ? "" : String((e && e.message) || e) });
+    if (!cancelado) toast("No se pudo conectar el nodo MeshCore: " + S.mc.error + (tipo === "serial" ? ". ¿Tiene el firmware «companion» para USB y no lo usa otro programa?" : ". ¿Tiene el firmware «companion» para Bluetooth? El PIN de fábrica suele ser 123456 o el que muestra la pantalla."), "err");
+    scheduleRefresh("all");
+  }
+}
+async function mcReconectar() {
+  let c = null; try { c = JSON.parse(localStorage.getItem(MC_CONN) || "null"); } catch (e) {}
+  if (!c) return mcConectar("serial");
+  try {
+    if (c.tipo === "bluetooth" && navigator.bluetooth && navigator.bluetooth.getDevices) {
+      const d = (await navigator.bluetooth.getDevices()).find((x) => x.id === c.id);
+      if (d) return mcConectar("bluetooth", d);
+    }
+    if (c.tipo === "serial" && navigator.serial && navigator.serial.getPorts) {
+      const libres = (await navigator.serial.getPorts()).filter((p) => !p.readable && (!c.info || !p.getInfo || p.getInfo().usbVendorId === c.info.usbVendorId));
+      if (libres.length === 1) return mcConectar("serial", libres[0]);
+    }
+  } catch (e) {}
+  return mcConectar(c.tipo === "bluetooth" ? "bluetooth" : "serial");
+}
+function mcCortado() {
+  if (S.mc.est === "off") return;
+  const habia = S.mc.est === "ok";
+  Object.assign(S.mc, { cli: null, tr: null, est: "off" });
+  if (habia) toast("Se cortó la conexión con el nodo MeshCore", "err");
+  scheduleRefresh("all");
+}
+async function mcDesconectar() { const c = S.mc.cli; Object.assign(S.mc, { est: "off", cli: null, tr: null }); try { if (c) await c.cerrar(); } catch (e) {} scheduleRefresh("all"); }
+async function mcLeerContactos() {
+  const l = await S.mc.cli.contactos();
+  const n = new Map(); for (const c of l) n.set(c.clave, c);
+  for (const [k, c] of S.mc.contactos) if (c.pendiente && !n.has(k)) n.set(k, c);
+  S.mc.contactos = n; scheduleRefresh("mc");
+}
+const mcContactosPronto = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { if (mcListo()) mcLeerContactos().catch(() => {}); }, 1500); }; })();
+async function mcLeerCanales() {
+  const max = Math.min(S.mc.info && S.mc.info.maxCanales ? S.mc.info.maxCanales : 8, 40), out = [];
+  for (let i = 0; i < max; i++) {
+    try { const c = await S.mc.cli.canal(i); if (c.nombre && !/^0+$/.test(c.secreto)) out.push(c); }
+    catch (e) { if (e.codigo === 2 || /no contestó/.test(e.message)) { if (i > 0) break; } }
+  }
+  if (!out.length) out.push({ idx: 0, nombre: "Public", secreto: PUBLICO });
+  S.mc.canales = out;
+}
+let mcSincronizando = false, mcOtraVez = false;
+async function mcSincronizar() {
+  if (!mcListo()) return;
+  if (mcSincronizando) { mcOtraVez = true; return; }
+  mcSincronizando = true;
+  try {
+    do { mcOtraVez = false; const l = await S.mc.cli.mensajesEnEspera(); for (const m of l) mcRecibido(m); } while (mcOtraVez && mcListo());
+  } catch (e) { console.warn("MeshCore:", e); }
+  mcSincronizando = false;
+}
+function mcRecibido(m) {
+  const canal = m.canal !== undefined;
+  let de = "", clave = "", texto = m.texto;
+  if (canal) { const i = texto.indexOf(": "); if (i > 0 && i <= 32) { de = texto.slice(0, i); texto = texto.slice(i + 2); } }
+  else { const c = mcContacto(m.de); de = c ? c.nombre : m.de.slice(0, 8); clave = m.de; if (m.autor) { const a = mcContacto(m.autor); de = (a ? a.nombre : m.autor) + " (en " + de + ")"; } }
+  const conv = canal ? "c" + m.canal : "d" + mcClave12(m.de);
+  const ahora = Date.now(), t = m.ts > 1.6e9 && m.ts * 1000 < ahora + 600000 ? m.ts * 1000 : ahora;
+  const id = "r" + conv + ":" + m.ts + ":" + hashTxt(m.texto);
+  if (S.mc.msgs.some((x) => x.id === id)) return;
+  const msg = { id, t, conv, dir: "in", de, clave, texto, snr: m.snr, saltos: m.saltos === 255 ? null : m.saltos };
+  S.mc.msgs.push(msg);
+  const viendo = S.view === "meshcore" && S.mc.tab === "msgs" && S.mc.conv === conv && !appHidden();
+  if (!viendo) S.mc.unread[conv] = (S.mc.unread[conv] || 0) + 1;
+  playEvent(canal ? "ch" : "dm");
+  sysNotify(canal ? "ch" : "dm", "mc:" + conv, "MeshCore · " + (canal ? mcNombreConv(conv) + " · " + de : de), texto);
+  if (canal && Math.abs(ahora - t) < 10 * 60000) puenteDesdeMc(m.canal, de, texto);
+  mcPersistir(); scheduleRefresh("mc");
+}
+async function mcEnviar(texto, conv = S.mc.conv, puente) {
+  texto = String(texto || "").trim(); if (!texto) return false;
+  if (!mcListo()) { toast("Conectá primero el nodo MeshCore", "err"); return false; }
+  if (bytesTexto(texto) > mcBytesMax(conv)) { toast("El mensaje es largo para MeshCore: el máximo es " + mcBytesMax(conv) + " bytes", "err"); return false; }
+  const msg = { id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), conv, dir: "out", de: S.mc.self.nombre, texto, st: "pend", puente: !!puente };
+  S.mc.msgs.push(msg); scheduleRefresh("mc");
+  try {
+    if (conv[0] === "c") { await S.mc.cli.enviarCanal(+conv.slice(1), texto); msg.st = "ok"; }
+    else {
+      const c = mcContacto(conv.slice(1)); if (!c) throw new Error("ese contacto ya no está en el nodo");
+      const r = await S.mc.cli.enviarDirecto(c.clave, texto);
+      msg.crc = r.crc; msg.st = "env"; msg.inund = r.inund;
+      setTimeout(() => { if (msg.st === "env") { msg.st = "sinconf"; mcPersistir(); scheduleRefresh("mc"); } }, Math.max(15000, (r.espera || 0) * 1.5));
+    }
+  } catch (e) { msg.st = "error"; msg.why = String((e && e.message) || e); }
+  mcPersistir(); scheduleRefresh("mc");
+  return msg.st !== "error";
+}
+function mcConfirmado(o) {
+  const m = S.mc.msgs.find((x) => x.crc === o.ack && x.dir === "out" && x.st !== "ok");
+  if (m) { m.st = "ok"; m.ida = o.ida; playEvent("ok"); mcPersistir(); scheduleRefresh("mc"); }
+}
+/* para el panel de potencia y antena: lo que informa el propio nodo MeshCore */
+function mcPotencia() {
+  const s = S.mc.self; if (!s) return null;
+  let reg = "", r = null; for (const [k, v] of Object.entries(REGIONES)) if (s.freq >= v[0] && s.freq <= v[1]) { reg = k; r = v; break; }
+  const limReg = r ? r[2] : 30;
+  return { reg: reg || "—", r, hw: S.mc.info ? S.mc.info.modelo : "", pl: null, lic: false, placaMax: s.txMax || 22, chip: "", limReg, pedido: s.tx, usada: s.tx, aprox: false, tx: true, conector: "", nota: "Datos del nodo MeshCore conectado", meshcore: true };
+}
+
+/* ── puente entre las dos redes ── */
+function puenteGuardar() { try { localStorage.setItem(MC_PUENTE, JSON.stringify({ on: S.mc.puente.on, lm: S.mc.puente.lm, mc: S.mc.puente.mc, dir: S.mc.puente.dir })); } catch (e) {} scheduleRefresh("mc"); }
+const puenteActivo = () => S.eco === "ambos" && S.mc.puente.on && mcListo() && !!S.device && ready() && !S.demo;
+function puenteVisto(texto) { /* el mismo texto no se pasa dos veces en 2 minutos: corta ecos y vueltas entre puentes */
+  const v = S.mc.pc.vistos, ahora = Date.now(); for (const [k, t] of v) if (ahora - t > 120000) v.delete(k);
+  const k = hashTxt(texto); if (v.has(k)) return true; v.set(k, ahora); return false;
+}
+function recortarBytes(s, max) { if (bytesTexto(s) <= max) return s; let r = s; while (bytesTexto(r + "…") > max) r = r.slice(0, -1); return r + "…"; }
+function puenteDesdeLm(msg) { /* lo llama addMessage con cada mensaje de canal que llega de la red LoRa Mesh */
+  const p = S.mc.puente;
+  if (!puenteActivo() || p.dir === "aLm" || msg.ch !== p.lm || Date.now() - msg.t > 10 * 60000) return;
+  const texto = String(msg.text || ""); if (!texto || MC_PREF.test(texto) || puenteVisto(texto)) return;
+  const quien = msg.sn || msg.fn || nameOf(msg.from);
+  puenteEncolar("aMc", recortarBytes("[LM] " + quien + ": " + texto, mcBytesMax("c" + p.mc)));
+}
+function puenteDesdeMc(canal, de, texto) {
+  const p = S.mc.puente;
+  if (!puenteActivo() || p.dir === "aMc" || canal !== p.mc) return;
+  if (!texto || MC_PREF.test(texto) || puenteVisto(texto)) return;
+  puenteEncolar("aLm", recortarBytes("[MC] " + (de || "?") + ": " + texto, MC_LM_BYTES));
+}
+function puenteEncolar(dir, texto) {
+  const q = S.mc.pc[dir]; q.push(texto); if (q.length > 20) q.shift(); /* si la red no da abasto se descartan los más viejos */
+  puenteCorrer();
+}
+async function puenteCorrer() { /* de a un mensaje cada 4 s por lado: la radio LoRa es lenta y se comparte */
+  const pc = S.mc.pc; if (pc.corriendo) return; pc.corriendo = true;
+  try {
+    while ((pc.aMc.length || pc.aLm.length) && puenteActivo()) {
+      if (pc.aMc.length) { const t = pc.aMc.shift(); puenteVisto(t); if (await mcEnviar(t, "c" + S.mc.puente.mc, true)) { pc.hechos.aMc++; pc.ult = { dir: "aMc", t: Date.now(), texto: t }; } }
+      if (pc.aLm.length) { const t = pc.aLm.shift(); puenteVisto(t); await dispatch({ text: t, dest: "broadcast", ch: S.mc.puente.lm, tries: 0 }); pc.hechos.aLm++; pc.ult = { dir: "aLm", t: Date.now(), texto: t }; }
+      scheduleRefresh("mc");
+      if (pc.aMc.length || pc.aLm.length) await new Promise((r) => setTimeout(r, PUENTE_PAUSA));
+    }
+  } finally { pc.corriendo = false; }
+}
+
+/* ── pantalla ── */
+function viewMeshCore(m) {
+  const s = S.mc, ok = mcListo();
+  const estado = el("span", { class: "mcest " + (ok ? "ok" : s.est === "conectando" ? "wait" : "") }, el("i", { class: "dot " + (ok ? "ok" : s.est === "conectando" ? "wait" : "") }), ok ? "Conectado a «" + s.self.nombre + "»" : s.est === "conectando" ? "Conectando…" : "Sin nodo MeshCore");
+  m.append(el("header", { class: "ph" }, el("h2", {}, "MeshCore"), el("div", { class: "phr" }, estado, ok ? el("button", { class: "btn ghost", onclick: mcDesconectar }, "Desconectar") : null)));
+  if (!ok) return m.append(mcPantallaConectar());
+  m.append(el("div", { class: "card mctabs", role: "tablist" }, el("div", { class: "tabs" }, ...mcTabs().map(([k, l]) => el("button", { class: "tab" + (s.tab === k ? " on" : ""), role: "tab", "data-mctab": k, "aria-selected": String(s.tab === k), onclick: () => { s.tab = k; renderMain(); } }, l)))));
+  const cuerpo = el("div", { id: "mcbody", class: "mcbody" }); m.append(cuerpo);
+  mcCuerpo(cuerpo);
+}
+function mcTabs() { const s = S.mc; return [["msgs", "Mensajes" + (mcSinLeer() ? " (" + mcSinLeer() + ")" : "")], ["contactos", "Contactos (" + s.contactos.size + ")"], ["nodo", "Nodo, radio y potencia"], ["puente", "Puente" + (s.puente.on ? " ●" : "")]]; }
+function mcPantallaConectar() {
+  let ult = null; try { ult = JSON.parse(localStorage.getItem(MC_CONN) || "null"); } catch (e) {}
+  return el("div", { class: "card mcintro" },
+    S.eco === "meshcore" ? el("div", { class: "ecoconn" }, el("small", { class: "muted" }, "¿Con qué red trabajás?"), ecoSelector("big")) : null,
+    el("h3", {}, "Conectá un nodo con firmware MeshCore"),
+    el("p", {}, "MeshCore es otra red LoRa en malla, con su propio firmware. Sus nodos no se hablan por aire con los de LoRa Mesh, pero desde acá podés manejar los dos a la vez y, si querés, unir un canal de cada red con el puente."),
+    el("p", { class: "muted" }, "El nodo tiene que tener el firmware «Companion Radio» (para USB o para Bluetooth). Los repetidores y los servidores de sala no se conectan así."),
+    el("div", { class: "actions" },
+      el("button", { class: "btn big", disabled: !("serial" in navigator), onclick: () => mcConectar("serial") }, "USB (cable)"),
+      el("button", { class: "btn big", disabled: !navigator.bluetooth, onclick: () => mcConectar("bluetooth") }, "Bluetooth"),
+      ult ? el("button", { class: "btn ghost", onclick: mcReconectar }, "Reconectar «" + (ult.nombre || "último") + "»") : null),
+    S.mc.error ? el("p", { class: "warn" }, "Último intento: " + S.mc.error) : null,
+    el("ul", { class: "tips" },
+      el("li", {}, "USB: el mismo cable de datos que para cualquier nodo. Si el nodo LoRa Mesh también va por USB, cada uno usa su propio puerto."),
+      el("li", {}, "Bluetooth: el nodo aparece como «MeshCore-…». El PIN de fábrica suele ser 123456, o el que muestra su pantalla."),
+      el("li", {}, "Por WiFi: el firmware MeshCore por red no se puede usar desde el navegador; usá USB o Bluetooth.")));
+}
+function mcCuerpo(c) {
+  const s = S.mc;
+  c.replaceChildren();
+  if (s.tab === "contactos") return c.append(mcContactosVista());
+  if (s.tab === "nodo") return c.append(mcNodoVista());
+  if (s.tab === "puente") return c.append(mcPuenteVista());
+  /* mensajes: conversaciones a la izquierda, la elegida a la derecha */
+  const lista = el("div", { class: "mcconvs", id: "mcconvs" }), chat = el("div", { class: "mcchat" });
+  const msgs = el("div", { class: "mcmsgs msglist", id: "mcmsgs" });
+  const inp = el("textarea", { class: "inp", rows: 1, id: "mcinp", placeholder: "Mensaje a " + mcNombreConv(s.conv), "aria-label": "Mensaje MeshCore" });
+  const cnt = el("small", { class: "muted mccnt" });
+  const contar = () => { const b = bytesTexto(inp.value), mx = mcBytesMax(s.conv); cnt.textContent = b + " / " + mx; cnt.classList.toggle("warn", b > mx); };
+  const mandar = async () => { const t = inp.value; if (await mcEnviar(t)) { inp.value = ""; contar(); } inp.focus(); };
+  inp.addEventListener("input", contar);
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); mandar(); } });
+  contar();
+  chat.append(el("div", { class: "mcchead" }, el("b", { id: "mcconvnom" }, mcNombreConv(s.conv)), el("small", { class: "muted" }, s.conv[0] === "c" ? "canal" : "mensaje directo")), msgs,
+    el("div", { class: "mccomp" }, inp, cnt, el("button", { class: "btn", onclick: mandar }, "Enviar")));
+  c.append(el("div", { class: "mcwrap" }, lista, chat));
+  mcPintarConvs(); mcPintarMsgs();
+}
+function mcPintarConvs() {
+  const box = $("#mcconvs"); if (!box) return;
+  const s = S.mc, ult = new Map(); for (const m of s.msgs) ult.set(m.conv, m);
+  const items = [...s.canales.map((c) => "c" + c.idx), ...[...new Set(s.msgs.filter((m) => m.conv[0] === "d").map((m) => m.conv))]];
+  if (!items.includes(s.conv)) items.push(s.conv);
+  box.replaceChildren(...items.map((k) => {
+    const u = ult.get(k), n = s.unread[k];
+    return el("button", { class: "mccv" + (k === s.conv ? " on" : ""), onclick: () => { s.conv = k; delete s.unread[k]; mcCuerpo($("#mcbody")); scheduleRefresh("side"); } },
+      el("b", {}, mcNombreConv(k)), n ? el("em", { class: "bd" }, String(n)) : null,
+      el("small", { class: "muted" }, u ? (u.dir === "out" ? "Vos: " : u.de ? u.de + ": " : "") + String(u.texto).slice(0, 40) : k[0] === "c" ? "Sin mensajes todavía" : ""));
+  }));
+}
+function mcPintarMsgs() {
+  const box = $("#mcmsgs"); if (!box) return;
+  const s = S.mc, l = s.msgs.filter((m) => m.conv === s.conv).slice(-300);
+  delete s.unread[s.conv];
+  const abajo = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  const EST = { pend: "enviando…", env: "enviado, esperando confirmación", ok: s.conv[0] === "c" ? "enviado ✓" : "entregado ✓✓", sinconf: "sin confirmación de entrega", error: "no salió" };
+  box.replaceChildren(...(l.length ? l.map((m) => el("div", { class: "mcmsg " + m.dir + (m.puente ? " puente" : "") },
+    el("div", { class: "mcmh" }, el("b", {}, m.dir === "out" ? "Vos" : m.de || "?"), el("small", { class: "muted" }, hhmm(m.t) + (m.saltos != null && m.dir === "in" ? " · " + (m.saltos ? m.saltos + " saltos" : "directo") : "") + (m.snr != null ? " · SNR " + m.snr : ""))),
+    el("div", { class: "mctx" }, m.texto),
+    m.dir === "out" ? el("small", { class: "mcst " + (m.st || "") }, (m.puente ? "puente · " : "") + (EST[m.st] || "") + (m.st === "ok" && m.ida ? " (" + (m.ida / 1000).toFixed(1).replace(".", ",") + " s)" : "") + (m.why ? ": " + m.why : "")) : null))
+    : [el("p", { class: "muted mcvacio" }, "No hay mensajes en esta conversación.")]));
+  if (abajo || !box.dataset.ya) { box.scrollTop = box.scrollHeight; box.dataset.ya = "1"; }
+}
+function mcContactosVista() {
+  const s = S.mc, yo = s.self, f = s.filtro.toLowerCase();
+  const ahora = Date.now() / 1000;
+  const l = [...s.contactos.values()].filter((c) => !f || c.nombre.toLowerCase().includes(f) || c.clave.startsWith(f)).sort((a, b) => (b.anuncio || 0) - (a.anuncio || 0));
+  const buscar = el("input", { class: "inp", placeholder: "Buscar por nombre o clave", value: s.filtro, "aria-label": "Buscar contacto", oninput: (e) => { s.filtro = e.target.value; const p = e.target.selectionStart; mcCuerpo($("#mcbody")); const n = $("#mcbody input"); if (n) { n.focus(); n.setSelectionRange(p, p); } } });
+  const fila = (c) => {
+    const dist = yo && (yo.lat || yo.lon) && (c.lat || c.lon) ? hav(yo.lat, yo.lon, c.lat, c.lon) : null;
+    return el("tr", {},
+      el("td", {}, el("b", {}, c.nombre || "(sin nombre)"), c.pendiente ? el("small", { class: "otraradio" }, " nuevo, sin agregar") : null, el("br"), el("small", { class: "muted mono" }, c.clave.slice(0, 16) + "…")),
+      el("td", {}, TIPOS[c.tipo] || "Tipo " + c.tipo),
+      el("td", {}, c.anuncio ? ago(Math.min(c.anuncio, ahora)) : "—"),
+      el("td", {}, c.ruta < 0 ? "inundación" : c.ruta === 0 ? "directo" : c.ruta + " saltos"),
+      el("td", {}, c.lat || c.lon ? c.lat.toFixed(5) + ", " + c.lon.toFixed(5) + (dist != null ? " · " + (dist < 1 ? Math.round(dist * 1000) + " m" : dist.toFixed(1).replace(".", ",") + " km") : "") : "—"),
+      el("td", {}, c.tipo === 1 || c.tipo === 3 ? el("button", { class: "mini", onclick: () => { s.conv = "d" + mcClave12(c.clave); s.tab = "msgs"; renderMain(); } }, "Mensaje") : null,
+        el("button", { class: "mini", title: "Volver a buscar el camino hasta este contacto", onclick: async () => { try { await s.cli.reiniciarRuta(c.clave); toast("Se buscará de nuevo el camino a " + c.nombre, "ok"); mcLeerContactos(); } catch (e) { toast(e.message, "err"); } } }, "Rehacer ruta")));
+  };
+  return el("div", { class: "card" },
+    el("div", { class: "mcfila" }, buscar, el("button", { class: "mini", onclick: () => mcLeerContactos().catch((e) => toast(e.message, "err")) }, "Actualizar")),
+    l.length ? el("div", { class: "tblwrap" }, el("table", { class: "tbl mctbl" }, el("thead", {}, el("tr", {}, ...["Nombre", "Tipo", "Último anuncio", "Ruta", "Posición", ""].map((x) => el("th", {}, x)))), el("tbody", {}, ...l.map(fila))))
+      : el("p", { class: "muted" }, s.contactos.size ? "Ningún contacto coincide." : "El nodo todavía no tiene contactos. Pedí a los otros nodos que se anuncien, o anunciate desde «Nodo, radio y potencia»."),
+    el("small", { class: "muted" }, "Los contactos con posición también se ven en el Mapa (capa «Contactos MeshCore»)."));
+}
+function mcNodoVista() {
+  const s = S.mc, y = s.self, i = s.info || {}, p = mcPotencia();
+  const kv = (k, v) => [el("span", { class: "muted" }, k), el("b", {}, v)];
+  const guardar = (fn, msg) => async () => { try { await fn(); s.self = await s.cli.presentarse(); toast(msg, "ok"); renderMain(); } catch (e) { toast("No se pudo: " + e.message, "err"); } };
+  const inNom = el("input", { class: "inp", value: y.nombre, maxlength: 31, "aria-label": "Nombre del nodo MeshCore" });
+  const inPot = el("input", { class: "inp", type: "number", min: 1, max: y.txMax || 30, value: y.tx, "aria-label": "Potencia de transmisión (dBm)" });
+  const inF = el("input", { class: "inp", type: "number", step: "0.001", value: y.freq, "aria-label": "Frecuencia (MHz)" });
+  const inBw = el("select", { class: "inp", "aria-label": "Ancho de banda (kHz)" }, ...[62.5, 125, 250, 500].map((b) => el("option", { value: String(b), selected: Math.abs(b - y.bw) < 0.1 }, String(b).replace(".", ",") + " kHz")));
+  const inSf = el("select", { class: "inp", "aria-label": "Factor de dispersión" }, ...[7, 8, 9, 10, 11, 12].map((v) => el("option", { value: String(v), selected: v === y.sf }, "SF" + v)));
+  const inCr = el("select", { class: "inp", "aria-label": "Tasa de codificación" }, ...[5, 6, 7, 8].map((v) => el("option", { value: String(v), selected: v === y.cr }, "4/" + v)));
+  const inLat = el("input", { class: "inp", type: "number", step: "0.00001", value: y.lat || "", placeholder: "Latitud", "aria-label": "Latitud" });
+  const inLon = el("input", { class: "inp", type: "number", step: "0.00001", value: y.lon || "", placeholder: "Longitud", "aria-label": "Longitud" });
+  const pct = Math.round(100 * mW(y.tx) / mW(y.txMax || 22));
+  return el("div", { class: "mcnodo" },
+    el("div", { class: "card" }, el("h3", {}, "Nodo"),
+      el("div", { class: "kvgrid" }, ...kv("Nombre", y.nombre), ...kv("Clave pública", y.clave.slice(0, 16) + "…"), ...kv("Tipo", TIPOS[y.tipo] || String(y.tipo)), ...kv("Equipo", i.modelo || "—"), ...kv("Firmware", (i.version || "") + (i.compilado ? " (" + i.compilado + ")" : "") || "—"),
+        ...kv("Batería", s.mv ? (s.mv / 1000).toFixed(2).replace(".", ",") + " V" : "—"), ...(i.maxContactos ? kv("Capacidad", i.maxContactos + " contactos · " + i.maxCanales + " canales") : []), ...(s.rx ? kv("Última señal recibida", "SNR " + s.rx.snr + " dB · RSSI " + s.rx.rssi + " dBm") : [])),
+      el("div", { class: "mcfila" }, inNom, el("button", { class: "mini", onclick: guardar(() => s.cli.nombre(inNom.value.trim()), "Nombre cambiado") }, "Cambiar nombre")),
+      el("div", { class: "actions" }, el("button", { class: "mini", onclick: async () => { try { await s.cli.anunciar(false); toast("Anuncio enviado a los nodos cercanos", "ok"); } catch (e) { toast(e.message, "err"); } } }, "Anunciarme a los cercanos"), el("button", { class: "mini", onclick: async () => { try { await s.cli.anunciar(true); toast("Anuncio enviado a toda la red", "ok"); } catch (e) { toast(e.message, "err"); } } }, "Anunciarme a toda la red"))),
+    el("div", { class: "card mcpot" }, el("h3", {}, "Potencia"),
+      el("div", { class: "potkv" }, el("span", { class: "muted" }, "Usada ahora"), el("b", {}, fmtPot(y.tx)), el("small", { class: "muted" }, pct + "% de lo que da la placa")),
+      el("div", { class: "potkv" }, el("span", { class: "muted" }, "Máximo de la placa"), el("b", {}, fmtPot(y.txMax)), el("small", { class: "muted" }, "lo informa el propio nodo")),
+      p && p.r ? el("div", { class: "potkv" }, el("span", { class: "muted" }, "Límite de la región " + p.reg), el("b", {}, fmtPot(p.limReg)), el("small", { class: "muted" }, "según la frecuencia " + String(y.freq).replace(".", ",") + " MHz")) : null,
+      el("span", { class: "potbar", "aria-hidden": "true" }, el("i", { style: "width:" + Math.max(3, Math.min(100, pct)) + "%" })),
+      p && p.r && y.tx > p.limReg ? el("p", { class: "warn" }, "⚠ La potencia supera el límite de la región " + p.reg + " (" + p.limReg + " dBm). Bajala salvo que tengas licencia.") : null,
+      el("div", { class: "mcfila" }, inPot, el("button", { class: "mini", onclick: () => { const v = Math.round(+inPot.value); if (!(v >= 1 && v <= (y.txMax || 30))) return toast("La potencia va de 1 a " + (y.txMax || 30) + " dBm", "err"); guardar(() => s.cli.potencia(v), "Potencia cambiada a " + v + " dBm")(); } }, "Cambiar potencia")),
+      el("button", { class: "mini", onclick: () => setView("antena") }, "Ver antena recomendada y calculadora de PIRE")),
+    el("div", { class: "card" }, el("h3", {}, "Radio"),
+      el("p", { class: "muted" }, "Todos los nodos MeshCore que se quieran hablar tienen que usar exactamente la misma frecuencia, ancho de banda, SF y CR. Cambialo solo si sabés qué usa tu red."),
+      el("div", { class: "mcradio" }, inF, inBw, inSf, inCr),
+      el("button", { class: "mini", onclick: () => { const f = +inF.value; if (!(f > 100 && f < 3000)) return toast("Frecuencia no válida", "err"); if (!confirm("¿Cambiar la radio del nodo MeshCore a " + f + " MHz, " + inBw.value + " kHz, SF" + inSf.value + ", 4/" + inCr.value + "? Si no coincide con tu red, deja de escucharla.")) return; guardar(() => s.cli.radio(f, +inBw.value, +inSf.value, +inCr.value), "Radio cambiada: puede que el nodo se reinicie")(); } }, "Cambiar radio")),
+    el("div", { class: "card" }, el("h3", {}, "Posición que anuncia"),
+      el("div", { class: "g2" }, inLat, inLon),
+      el("div", { class: "actions" },
+        el("button", { class: "mini", onclick: () => { const la = +inLat.value, lo = +inLon.value; if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return toast("Coordenadas no válidas", "err"); guardar(() => s.cli.posicion(la, lo), "Posición guardada")(); } }, "Guardar posición"),
+        el("button", { class: "mini", onclick: guardar(() => s.cli.posicion(0, 0), "El nodo ya no anuncia su posición") }, "No anunciar posición"))));
+}
+function mcPuenteVista() {
+  const s = S.mc, p = s.puente, pc = s.pc;
+  const lmCanales = activeChans().map((i) => [i, chName(i)]);
+  const listo = !!S.device && ready() && !S.demo;
+  const selLm = el("select", { class: "inp", "aria-label": "Canal LoRa Mesh" }, ...(lmCanales.length ? lmCanales : [[0, "Canal 0"]]).map(([i, n]) => el("option", { value: String(i), selected: i === p.lm }, n)));
+  const selMc = el("select", { class: "inp", "aria-label": "Canal MeshCore" }, ...s.canales.map((c) => el("option", { value: String(c.idx), selected: c.idx === p.mc }, c.nombre)));
+  const selDir = el("select", { class: "inp", "aria-label": "Sentido" }, ...[["ambos", "En los dos sentidos"], ["aMc", "Solo de LoRa Mesh a MeshCore"], ["aLm", "Solo de MeshCore a LoRa Mesh"]].map(([v, t]) => el("option", { value: v, selected: p.dir === v }, t)));
+  for (const x of [selLm, selMc, selDir]) x.addEventListener("change", () => { p.lm = +selLm.value; p.mc = +selMc.value; p.dir = selDir.value; puenteGuardar(); });
+  const sw = el("label", { class: "ck mcsw" }, el("input", { type: "checkbox", checked: p.on, onchange: (e) => { p.on = e.target.checked; puenteGuardar(); toast(p.on ? "Puente encendido" : "Puente apagado", "ok"); renderMain(); } }), el("span", {}, el("b", {}, "Pasar mensajes entre las dos redes")));
+  return el("div", { class: "card mcpuente" },
+    el("h3", {}, "Puente LoRa Mesh ⇄ MeshCore"),
+    el("p", {}, "Con un nodo de cada red conectados a este portal, lo que se escribe en un canal de una red aparece en el canal elegido de la otra, con el nombre de quien lo escribió: «[LM] Juan: …» llega a MeshCore y «[MC] Ana: …» llega a LoRa Mesh."),
+    S.eco !== "ambos" ? el("p", { class: "warn" }, "⚠ El puente necesita trabajar con las dos redes a la vez. ", el("button", { class: "mini", onclick: () => setEco("ambos") }, "Cambiar a «Las dos»")) : null,
+    sw,
+    el("div", { class: "mcpgrid" }, el("label", {}, el("small", { class: "muted" }, "Canal LoRa Mesh"), selLm), el("span", { class: "mcflecha", "aria-hidden": "true" }, p.dir === "aMc" ? "→" : p.dir === "aLm" ? "←" : "⇄"), el("label", {}, el("small", { class: "muted" }, "Canal MeshCore"), selMc), el("label", {}, el("small", { class: "muted" }, "Sentido"), selDir)),
+    S.eco === "ambos" && !listo ? el("p", { class: "warn" }, "⚠ Falta el nodo LoRa Mesh: conectalo desde «Conectar» para que el puente funcione.") : null,
+    puenteActivo() ? el("p", { class: "ok" }, "● Puente funcionando. Pasados: " + pc.hechos.aMc + " a MeshCore y " + pc.hechos.aLm + " a LoRa Mesh" + (pc.aMc.length + pc.aLm.length ? " · en espera: " + (pc.aMc.length + pc.aLm.length) : "") + ".") : null,
+    pc.ult ? el("p", { class: "muted" }, "Último: " + hhmm(pc.ult.t) + " · " + pc.ult.texto) : null,
+    el("ul", { class: "tips" },
+      el("li", {}, "Solo pasan los mensajes de canal; los directos quedan en su red."),
+      el("li", {}, "Para no ocupar la radio, sale un mensaje cada 4 segundos por lado; si se juntan más de 20, se descartan los más viejos."),
+      el("li", {}, "Los textos largos se recortan: MeshCore admite unos " + mcBytesMax("c" + p.mc) + " bytes por mensaje de canal y LoRa Mesh unos 200."),
+      el("li", {}, "No se reenvía lo que ya viene de un puente (empieza con [LM] o [MC]) ni el mismo texto dos veces en 2 minutos: así no se arman vueltas aunque haya dos puentes."),
+      el("li", {}, "El puente funciona mientras este portal esté abierto con los dos nodos conectados (en la app de Android, también en segundo plano).")));
+}
+function mcRedibujar() {
+  if (S.view !== "meshcore") return;
+  const b = $("#mcbody");
+  if (!b || !mcListo()) return renderMain();
+  for (const [k, l] of mcTabs()) { const t = document.querySelector('[data-mctab="' + k + '"]'); if (t && t.textContent !== l) t.textContent = l; }
+  if (S.mc.tab === "msgs") { mcPintarConvs(); mcPintarMsgs(); const n = $("#mcconvnom"); if (n) n.textContent = mcNombreConv(S.mc.conv); return; }
+  if (b.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; /* no se pisa lo que se está escribiendo */
+  mcCuerpo(b);
+}
+setInterval(() => { if (mcListo()) S.mc.cli.bateria().then((v) => { S.mc.mv = v; }).catch(() => {}); }, 5 * 60000);
+
 iniciarAct();
 window.__mesh = S;
 window.__act = { ACT, actCambio, bannerAct };
 window.__ui = { setView, renderMain, startDemo, drawMap, upsertNode };
+window.__mc = { S: () => S.mc, conectar: mcConectar, desconectar: mcDesconectar, enviar: mcEnviar, puenteDesdeLm };
 window.__conn = { connectNet, makeNetTransport, testNet, diagNode };
 window.__pb = { NMesh, NConfig, NModule, NAdmin, NChannel, NPort, NApp, NClient, NLocal, create, toBinary, fromBinary, startDevice };
 

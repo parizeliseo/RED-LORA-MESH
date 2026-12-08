@@ -5,6 +5,47 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
 
 ---
 
+## 1.17 — 8 de diciembre de 2026
+
+### Compatibilidad con MeshCore
+
+[MeshCore](https://meshcore.co.uk/) es otra red LoRa en malla, con su propio firmware. Sus nodos
+no se hablan por aire con los de LoRa Mesh; desde ahora el portal y las dos aplicaciones manejan
+también nodos MeshCore con firmware *Companion Radio*.
+
+- **Ecosistema de trabajo:** arriba del panel lateral (y en la pantalla de conexión) se elige
+  *LoRa Mesh*, *MeshCore* o *Las dos*. Con *MeshCore*, todo el portal pasa a esa red: panel
+  lateral, barra de arriba, barra inferior del celular, mapa, potencia y botón de emergencias.
+  Con *Las dos* se manejan los dos nodos a la vez. La elección queda guardada.
+- **Conexión** por USB (cable) y por Bluetooth (servicio UART de Nordic), con reconexión al
+  último nodo. Por WiFi no: el navegador no puede abrir esa conexión.
+- **Mensajes:** canales y directos, con autor, saltos y SNR; los que esperan en el nodo se
+  descargan al conectar y los nuevos llegan solos. Los directos muestran *entregado ✓✓* cuando
+  vuelve la confirmación, con el tiempo de ida y vuelta. Contador de bytes con el máximo de
+  MeshCore. Avisos y sonidos como los de LoRa Mesh. El historial se guarda por nodo.
+- **Contactos:** tipo (chat, repetidor, sala, sensor), último anuncio, ruta, posición y
+  distancia; los anuncios nuevos actualizan la lista; *Rehacer ruta*.
+- **Nodo, radio y potencia:** equipo, firmware, batería y capacidad; nombre, anuncio a los
+  cercanos o a toda la red, posición, radio (frecuencia, ancho de banda, SF, CR) y potencia usada
+  y máxima de la placa con el límite de la región según la frecuencia. *Potencia y antena* usa
+  esos datos.
+- **Mapa:** capa *Contactos MeshCore* (rombos violetas).
+- **Puente LoRa Mesh ⇄ MeshCore** (en *Las dos*): pasa los mensajes de un canal de cada red al
+  otro, como «[LM] Juan: …» y «[MC] Ana: …». Sentido elegible, un mensaje cada 4 s por lado,
+  recorte al máximo de cada red y protección contra vueltas y ecos.
+- **Emergencias:** la alerta sale también por los canales MeshCore conectados.
+- El protocolo se escribió a partir de la documentación oficial y se comparó con el firmware
+  `meshcore-dev/MeshCore` (formatos de trama y máximo de 160 bytes por mensaje).
+- App de Android: el buscador de Bluetooth reconoce los nodos MeshCore.
+
+### Pruebas
+
+- Prueba nueva `portal/pruebas/t_meshcore.py` con un nodo MeshCore de mentira por USB y
+  Bluetooth (`portal/pruebas/meshcore_falso.js`), el ecosistema de trabajo y el puente con el
+  nodo LoRa Mesh de prueba.
+
+---
+
 ## 1.16 — 8 de diciembre de 2026
 
 ### Potencia y antena

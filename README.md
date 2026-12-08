@@ -14,6 +14,9 @@ ni de ningún servidor propio. Consta de tres piezas que hacen lo mismo:
   cable USB-OTG o WiFi.
 
 Los tres manejan un módulo de radio LoRa Mesh (probado con **Heltec V3**, firmware 2.8.x).
+Desde la versión 1.17 también manejan nodos **[MeshCore](https://meshcore.co.uk/)** (firmware
+*Companion Radio*, por USB o Bluetooth): se elige el **ecosistema de trabajo** (LoRa Mesh,
+MeshCore o los dos) y, con los dos, un **puente** pasa los mensajes entre un canal de cada red.
 
 ---
 
@@ -24,7 +27,7 @@ Todo lo listo para usar está en [`publicado/`](publicado/):
 | Archivo | Qué es |
 |---|---|
 | [`portal-lora-mesh.html`](publicado/portal-lora-mesh.html) | El portal para PC. Un solo archivo: se abre con doble clic. |
-| [`OPEN-SOURCE-PARIZ-app-1.16.apk`](publicado/OPEN-SOURCE-PARIZ-app-1.16.apk) | La aplicación Android (7.0 o más nuevo). |
+| [`OPEN-SOURCE-PARIZ-app-1.17.apk`](publicado/OPEN-SOURCE-PARIZ-app-1.17.apk) | La aplicación Android (7.0 o más nuevo). |
 | [`actualizacion.json`](publicado/actualizacion.json) | El aviso que consultan las aplicaciones y el portal para actualizarse solos. |
 | [`Instructivo-portal-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-portal-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo del portal, con capturas. |
 | [`Instructivo-app-Android-OPEN-SOURCE-PARIZ.pdf`](publicado/Instructivo-app-Android-OPEN-SOURCE-PARIZ.pdf) | Instructivo completo de la aplicación. |
@@ -77,6 +80,11 @@ esta fuente. No está en Google Play.
 - **Buscador de mensajes** en todas las conversaciones y **parte de situación** para leer por radio.
 - **Copia de seguridad del portal**: lleva mensajes, nodos, servidores y guardia a otro navegador,
   a otra PC o a la aplicación de Windows.
+
+- **MeshCore**: mensajes de canal y directos con confirmación de entrega, contactos, mapa,
+  radio, potencia usada y máxima de la placa, y **puente LoRa Mesh ⇄ MeshCore** con protección
+  contra ecos y vueltas. Las dos redes no se entienden por aire: el puente las une solo mientras
+  el portal tiene los dos nodos conectados.
 
 Todo funciona **sin internet**. La conexión a internet solo agrega los servidores MQTT y los
 mapas en línea.
@@ -167,6 +175,10 @@ Conviene ser claro sobre esto:
   con Linux, con Python 3.8 (el más viejo que soporta) y 3.14: que solo atienda al portal, que
   solo reenvíe a los servidores permitidos, que no toque los mensajes y que `/estado` diga la
   verdad. La prueba (`puente-mqtt/pruebas/t_puente_solo.py`) no necesita Internet ni instalar nada.
+- **MeshCore** se prueba con un nodo MeshCore simulado por USB y Bluetooth
+  (`portal/pruebas/t_meshcore.py`), escrito según la documentación del protocolo y comparado con
+  el firmware oficial; el puente se prueba con ese nodo y el nodo LoRa Mesh simulado a la vez.
+  Todavía no se probó con un nodo MeshCore físico.
 - **Lo que todavía no se probó en hardware real** es cualquiera de las dos aplicaciones contra un
   nodo físico: el teléfono por Bluetooth o USB-OTG, y en Windows los puertos COM reales y el
   emparejamiento Bluetooth con PIN. Si encontrás algo que no funciona, es el lugar más probable.

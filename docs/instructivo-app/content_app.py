@@ -23,7 +23,7 @@ ch("Instalar la aplicación",
  ("table", ["Requisito", "Detalle"], [
    ["Android", "7.0 o más nuevo."],
    ["Nodo LoRa Mesh", "Un módulo con firmware 2.x. Se probó contra Heltec V3 con firmware 2.8."],
-   ["Archivo", "<b>OPEN-SOURCE-PARIZ-app-1.16.apk</b>. No está en Google Play: se instala desde el archivo."],
+   ["Archivo", "<b>OPEN-SOURCE-PARIZ-app-1.17.apk</b>. No está en Google Play: se instala desde el archivo."],
    ["Para cable USB", "Un adaptador <b>OTG</b> y un cable de datos (muchos cables son solo de carga)."]]),
  ("h3", "Pasos"),
  ("steps", [
@@ -34,7 +34,7 @@ ch("Instalar la aplicación",
    "Abrí la app."]),
  ("h3", "Actualizar a una versión nueva"),
  ("p", "Instalá la APK nueva encima de la anterior: los mensajes, los nodos y los ajustes se conservan. Funciona porque todas las versiones van firmadas con la misma <b>clave de firma</b>. Esa clave se entrega aparte y hay que guardarla en un lugar seguro: si se pierde, las versiones futuras ya no se van a poder instalar encima y vas a tener que desinstalar, perdiendo lo guardado en el teléfono."),
- ("note", "Para saber qué versión tenés abierta, mirá en el menú lateral, en <b>Versión del software</b>: dice <b>Portal: 1.16 (app)</b> y la fecha."),
+ ("note", "Para saber qué versión tenés abierta, mirá en el menú lateral, en <b>Versión del software</b>: dice <b>Portal: 1.17 (app)</b> y la fecha."),
 )
 
 ch("Permisos que pide y para qué",
@@ -241,6 +241,23 @@ ch("Actualizaciones automáticas",
          "Si un portal nuevo no arranca bien en 30 segundos, vuelve solo al anterior y no lo vuelve a intentar."]),
  ("p", "Todo se ve y se maneja en <b>Ajustes → Actualizaciones</b>: la versión que estás usando, <b>Buscar ahora</b> y el interruptor <b>Buscar y descargar solas</b> para apagarlo."),
  ("note", "Las versiones 1.14 y anteriores no saben actualizarse: la 1.15 hay que instalarla una vez a mano (encima de la anterior). De ahí en adelante llega sola."),
+)
+
+ch("MeshCore y ecosistema de trabajo",
+ ("p", "<b>MeshCore</b> es otra red LoRa en malla, con su propio firmware (meshcore.co.uk). Sus nodos <b>no se hablan por aire</b> con los de LoRa Mesh: son dos ecosistemas distintos. Desde la versión 1.17, la aplicación también maneja nodos MeshCore con firmware <b>Companion Radio</b>, y puede unir las dos redes con un puente."),
+ ("h3", "Elegir el ecosistema de trabajo"),
+ ("p", "Arriba de el menú lateral (☰), en <b>Ecosistema de trabajo</b>, y también en la pantalla de conexión (<i>¿Con qué red trabajás?</i>), hay tres opciones. La elección queda guardada."),
+ ("ul", ["<b>LoRa Mesh:</b> todo como siempre; MeshCore no aparece.", "<b>MeshCore:</b> todo pasa a esa red: el menú muestra Mensajes, Contactos, Mapa, Nodo, Potencia y antena, los canales MeshCore y el estado del nodo MeshCore; la barra de arriba muestra el nodo MeshCore y el botón de EMERGENCIAS envía por sus canales.", "<b>Las dos:</b> se manejan los dos nodos a la vez (MeshCore queda en <i>Herramientas → MeshCore</i> y en la barra de arriba) y se puede usar el <b>puente</b>."]),
+ ("h3", "Conectar el nodo MeshCore"),
+ ("steps", ["El nodo tiene que tener el firmware <b>Companion Radio</b> para USB o para Bluetooth (los repetidores y los servidores de sala no se conectan así).", "Tocá <b>USB (cable)</b> o <b>Bluetooth</b>. Por Bluetooth el nodo aparece como <i>MeshCore-…</i>; el PIN de fábrica suele ser <b>123456</b> o el que muestra su pantalla.", "Al conectar se leen el nodo, los contactos y los canales, y se descargan los mensajes que esperaban en el nodo. La próxima vez está <b>Reconectar</b>."]),
+ ("fig", "a13_meshcore", "MeshCore: conversaciones a la izquierda y la elegida a la derecha", ["Los canales (Public y los que tenga el nodo) y los mensajes directos.", "Cada mensaje lleva autor, hora, saltos y SNR; los tuyos dicen <i>enviado ✓</i> o, en los directos, <i>entregado ✓✓</i> cuando vuelve la confirmación.", "El contador muestra los bytes: MeshCore admite unos 130 a 150 por mensaje, menos que LoRa Mesh."]),
+ ("h3", "Contactos, nodo y potencia"),
+ ("ul", ["<b>Contactos:</b> tipo (chat, repetidor, sala o sensor), último anuncio, ruta (directo, saltos o inundación), posición y distancia. <i>Mensaje</i> abre un directo; <i>Rehacer ruta</i> hace que el nodo vuelva a buscar el camino. Los que tienen posición aparecen en el Mapa como rombos violetas (capa <i>Contactos MeshCore</i>).", "<b>Nodo, radio y potencia:</b> equipo, firmware, batería y capacidad; cambiar el nombre, anunciarse a los cercanos o a toda la red, y la posición que anuncia.", "<b>Potencia:</b> la usada, la máxima de la placa (la informa el propio nodo) y el límite de la región según la frecuencia. <i>Potencia y antena</i> usa esos datos para la antena recomendada y la PIRE.", "<b>Radio:</b> frecuencia, ancho de banda, SF y CR. Todos los nodos MeshCore de una red tienen que usar exactamente los mismos valores."]),
+ ("fig", "a14_meshcore_menu", "El menú en modo MeshCore: ecosistema, secciones, canales y estado del nodo", []),
+ ("h3", "Puente LoRa Mesh ⇄ MeshCore"),
+ ("p", "Con <b>Las dos</b> y un nodo de cada red conectados, en <i>MeshCore → Puente</i> se elige un canal de cada red y el sentido. Lo que se escribe en uno aparece en el otro con el nombre del autor: <b>[LM] Juan: …</b> llega a MeshCore y <b>[MC] Ana: …</b> llega a LoRa Mesh."),
+ ("ul", ["Pasan solo los mensajes de canal; los directos quedan en su red.", "Sale un mensaje cada 4 segundos por lado para no saturar la radio; si se juntan más de 20, se descartan los más viejos.", "Los textos largos se recortan al máximo de cada red.", "No se reenvía lo que ya viene de un puente ni el mismo texto dos veces en 2 minutos: así no se arman vueltas aunque haya dos puentes.", "El puente funciona mientras la aplicación esté abierto con los dos nodos conectados."]),
+ ("note", "Por WiFi no se puede conectar un nodo MeshCore: el navegador no puede abrir ese tipo de conexión. Usá USB o Bluetooth."),
 )
 
 ch("Potencia y antena",

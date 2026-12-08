@@ -48,13 +48,14 @@ with sync_playwright() as p:
     for _ in range(3):  # la barra lateral se vuelve a dibujar al cambiar de idioma: se elige hasta que tome
         pg.select_option("#side .idiomasel select", "fr"); pg.wait_for_timeout(300)
         if pg.evaluate("localStorage.getItem('meshportal:idioma')") == "fr": break
+    antes = pg.evaluate("[localStorage.getItem('meshportal:idioma'), document.documentElement.lang]")
     pg.reload()
     for _ in range(80):
         if pg.evaluate("() => !!(window.__i18n && document.querySelector('#side'))"): break
         pg.wait_for_timeout(100)
     pg.wait_for_timeout(500)
     lado = pg.inner_text("#side")
-    chequeo("la elección queda guardada al volver a abrir", pg.evaluate("document.documentElement.lang") == "fr" and "Messages" in lado, [pg.evaluate("document.documentElement.lang"), lado[:80]])
+    chequeo("la elección queda guardada al volver a abrir", pg.evaluate("document.documentElement.lang") == "fr" and "Messages" in lado, [antes, pg.evaluate("[localStorage.getItem('meshportal:idioma'), document.documentElement.lang]"), lado[:60]])
     # vuelta al español: los textos originales vuelven
     pg.select_option("#side .idiomasel select", "es-AR"); pg.wait_for_timeout(400)
     chequeo("vuelve al español sin recargar", "Mensajes" in pg.inner_text("#side") and pg.evaluate("document.documentElement.dir") == "ltr")

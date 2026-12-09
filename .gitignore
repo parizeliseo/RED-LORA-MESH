@@ -13,3 +13,6 @@ docs/instructivo-*/*.pdf
 *clave-firma*
 clave.txt
 android/app/OPEN-SOURCE-PARIZ.apk
+
+# capturas que dejan las pruebas de humo al correr
+windows/pruebas/captura-*.png

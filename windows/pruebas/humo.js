@@ -49,6 +49,8 @@ const wsCon = (url, origen) => new Promise((res) => {
   chequeo("carga el portal desde adentro del paquete", !!pg && /app\.asar/.test(pg.url()), pg && pg.url().replace(/^.*resources/, "…resources"));
   const errores = []; pg.on("pageerror", (e) => errores.push(String(e).slice(0, 180)));
   await esperar(3500);
+  /* en una máquina lenta (la de GitHub con Linux dibuja sin placa de video) el portal puede tardar más en arrancar */
+  for (let i = 0; i < 40; i++) { if (await pg.evaluate(() => /Portal:\s*[\d.]+/.test(document.body.textContent))) break; await esperar(500); }
 
   const r = await pg.evaluate(() => ({
     escritorio: !!window.__escritorio, red: !!window.__nativeNet, serie: "serial" in navigator, bluetooth: !!navigator.bluetooth,
@@ -92,8 +94,9 @@ const wsCon = (url, origen) => new Promise((res) => {
   await pg.evaluate(() => window.__ui.startDemo()); await esperar(1500);
   const vistas = ["messages", "nodes", "map", "topo", "tele", "guardia", "settings", "console", "emerg"], malas = [];
   for (const v of vistas) {
-    await pg.evaluate((x) => window.__ui.setView(x), v); await esperar(600);
-    const t = await pg.evaluate(() => { const h = document.querySelector("#main h2, #main h1"); return h ? h.innerText : ""; });
+    await pg.evaluate((x) => window.__ui.setView(x), v);
+    let t = "";
+    for (let i = 0; i < 20 && !t; i++) { await esperar(300); t = await pg.evaluate(() => { const h = document.querySelector("#main h2, #main h1"); return h ? h.innerText : ""; }); }
     if (!t) malas.push(v);
   }
   chequeo("las nueve pantallas se dibujan", malas.length === 0, malas.length ? malas : vistas.length + " pantallas");

@@ -2,10 +2,10 @@
    El portal está escrito en español (Argentina), que es su idioma principal. Para los demás
    idiomas, cada texto que aparece en pantalla se busca en el diccionario de ese idioma
    (i18n/claves.json tiene los textos en español; i18n/<idioma>.json, sus traducciones por
-   número). Lo que todavía no está traducido se muestra en inglés y, si tampoco, en español.
+   número). Lo que todavía no está traducido se muestra en inglés (de Estados Unidos) y, si tampoco, en español.
    Los textos que escribe la gente (mensajes, nombres de nodos) llevan translate="no" y no se tocan. */
 import CLAVES from "./i18n/claves.json";
-import EN from "./i18n/en.json";
+import EN from "./i18n/en-US.json";
 import ZH from "./i18n/zh-CN.json";
 import HI from "./i18n/hi.json";
 import FR from "./i18n/fr.json";
@@ -13,10 +13,10 @@ import AR from "./i18n/ar.json";
 import PT from "./i18n/pt-BR.json";
 
 export const IDIOMAS = [
-  ["es-AR", "Español (Argentina)"], ["en", "English"], ["zh-CN", "中文（普通话）"], ["hi", "हिन्दी"],
+  ["es-AR", "Español (Argentina)"], ["en-US", "English (US)"], ["zh-CN", "中文（普通话）"], ["hi", "हिन्दी"],
   ["fr", "Français"], ["ar", "العربية"], ["pt-BR", "Português (Brasil)"],
 ];
-const DATOS = { en: EN, "zh-CN": ZH, hi: HI, fr: FR, ar: AR, "pt-BR": PT };
+const DATOS = { "en-US": EN, "zh-CN": ZH, hi: HI, fr: FR, ar: AR, "pt-BR": PT };
 const RTL = new Set(["ar"]);
 const CLAVE_LS = "meshportal:idioma";
 
@@ -143,10 +143,11 @@ function retraducir() {
 }
 
 export function ponerIdioma(id, guardar = true) {
+  if (id === "en") id = "en-US"; /* hasta la 1.19.1 el inglés se guardaba como «en»: es el de Estados Unidos */
   if (!IDIOMAS.some(([k]) => k === id)) id = "es-AR";
   idioma = id; cache = new Map();
   if (id === "es-AR") { dic = null; pats = []; }
-  else { const x = armar(DATOS[id] || {}, id === "en" ? null : EN); dic = x.m; compilar(x.p); }
+  else { const x = armar(DATOS[id] || {}, id === "en-US" ? null : EN); dic = x.m; compilar(x.p); }
   if (guardar) try { localStorage.setItem(CLAVE_LS, id); } catch (e) {}
   const h = document.documentElement; h.lang = id; h.dir = RTL.has(id) ? "rtl" : "ltr";
   if (document.body) { observar(); retraducir(); }

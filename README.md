@@ -23,7 +23,7 @@ Desde la versión 1.17 también manejan nodos **[MeshCore](https://meshcore.co.u
 MeshCore o los dos) y, con los dos, un **puente** pasa los mensajes entre un canal de cada red.
 
 El idioma principal es el **español de Argentina**; desde la 1.18 la interfaz también se puede
-usar en **inglés, chino mandarín, hindi, francés, árabe** (de derecha a izquierda) **y portugués de Brasil**,
+usar en **inglés de Estados Unidos, chino mandarín, hindi, francés, árabe** (de derecha a izquierda) **y portugués de Brasil**,
 desde el selector *Idioma* del menú lateral.
 
 ---

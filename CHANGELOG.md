@@ -5,6 +5,19 @@ así que cada versión se instala encima de la anterior y conserva mensajes, nod
 
 ---
 
+## 1.19.2 — 8 de diciembre de 2026
+
+### Idiomas
+
+- El inglés es el **de Estados Unidos**: el selector lo muestra como *English (US)*, las fechas y
+  horas salen con el formato de EE. UU. (mes/día y AM/PM) y la ortografía es la estadounidense
+  (*canceled*, *color*, *center*).
+- Quien ya había elegido inglés sigue en inglés: la elección guardada pasa sola al de EE. UU.
+- Solo cambia el portal: el portal, la app de Android y los programas de Windows y Linux lo
+  reciben solos con la actualización automática.
+
+---
+
 ## 1.19.1 — 8 de diciembre de 2026
 
 ### Idiomas

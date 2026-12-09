@@ -534,7 +534,7 @@ ch("MeshCore y ecosistema de trabajo",
 )
 
 ch("Idiomas",
- ("p", "El idioma principal del sistema es el <b>español de Argentina</b>. Desde la versión 1.18 el programa también se puede usar en <b>inglés, chino mandarín, hindi, francés, árabe y portugués de Brasil</b>."),
+ ("p", "El idioma principal del sistema es el <b>español de Argentina</b>. Desde la versión 1.18 el programa también se puede usar en <b>inglés de Estados Unidos, chino mandarín, hindi, francés, árabe y portugués de Brasil</b>."),
  ("h3", "Cambiar el idioma"),
  ("steps", ["Abrí el menú lateral y buscá el bloque <b>Idioma</b> (con el ícono del globo). También está en la pantalla de conexión, debajo de <i>¿Con qué red trabajás?</i>.", "Elegí el idioma de la lista. Cada uno muestra su nombre en su propia escritura y cuánto está traducido (por ejemplo <i>Français · 96 %</i>).", "El cambio es inmediato, sin volver a abrir nada, y queda guardado para la próxima vez."]),
  ("fig", "w30_idiomas", "El programa en árabe: de derecha a izquierda, con los mensajes tal como se escribieron", []),

@@ -10,7 +10,7 @@ from comun import PORTAL, chequeo, final, sin_red
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "i18n")
 CLAVES = json.load(open(os.path.join(RAIZ, "claves.json"), encoding="utf-8"))
 ESPERADO = {  # cómo se ve «Mensajes» del menú en cada idioma
-    "en": "Messages", "zh-CN": "消息", "hi": "संदेश", "fr": "Messages", "ar": "الرسائل", "pt-BR": "Mensagens",
+    "en-US": "Messages", "zh-CN": "消息", "hi": "संदेश", "fr": "Messages", "ar": "الرسائل", "pt-BR": "Mensagens",
 }
 
 # los diccionarios: mismas marcas {0} que el texto original y ninguno vacío
@@ -27,8 +27,9 @@ with sync_playwright() as p:
     chequeo("arranca en español de Argentina", pg.evaluate("document.documentElement.lang") == "es-AR" and "Conectá tu módulo" in pg.inner_text("#main"))
     opciones = pg.eval_on_selector_all(".idiomasel select option", "os => os.map(o => o.value)")
     textos = pg.eval_on_selector_all("select.inp[translate=no] option, .idiomasel select option", "os => os.map(o => o.textContent)")
+    chequeo("el inglés es el de Estados Unidos", any(t.startswith("English (US)") for t in textos), textos)
     chequeo("el portugués es el de Brasil", any(t.startswith("Português (Brasil)") for t in textos), textos)
-    chequeo("el selector ofrece los 7 idiomas", set(opciones) == {"es-AR", "en", "zh-CN", "hi", "fr", "ar", "pt-BR"}, opciones)
+    chequeo("el selector ofrece los 7 idiomas", set(opciones) == {"es-AR", "en-US", "zh-CN", "hi", "fr", "ar", "pt-BR"}, opciones)
     pg.evaluate("window.__ui.startDemo()"); pg.wait_for_timeout(1200)
     for cod, menu in ESPERADO.items():
         pg.select_option("#side .idiomasel select", cod); pg.wait_for_timeout(400)
@@ -43,7 +44,7 @@ with sync_playwright() as p:
     dia = pg.inner_text("#main .day") if pg.query_selector("#main .day") else ""
     chequeo("ar: las fechas en árabe al cambiar de idioma sin recargar", any("\u0600" <= c <= "\u06ff" for c in dia), dia)
     # textos con números: se traducen por patrón
-    pg.select_option("#side .idiomasel select", "en"); pg.wait_for_timeout(300)
+    pg.select_option("#side .idiomasel select", "en-US"); pg.wait_for_timeout(300)
     chequeo("en: textos con números (patrones)", pg.evaluate("window.__i18n.tr('hace 4 h')") == "4 h ago" and pg.evaluate("window.__i18n.tr('Sin señal hace 4 h')") == "No signal for 4 h")
     chequeo("en: un texto que la gente podría escribir no se traduce dentro de un mensaje", pg.evaluate("""() => { const d = document.createElement('div'); d.setAttribute('translate', 'no'); d.textContent = 'Mensajes'; document.querySelector('#main').append(d); return new Promise(r => setTimeout(() => { r(d.textContent); d.remove(); }, 200)); }""") == "Mensajes")
     # la elección queda guardada: se escribe en el navegador y, al abrir de nuevo, se lee de ahí.
@@ -61,6 +62,16 @@ with sync_playwright() as p:
         pg2.wait_for_timeout(100)
     pg2.wait_for_timeout(400)
     chequeo("al abrir, arranca en el idioma guardado", pg2.evaluate("document.documentElement.lang") == "fr" and "Messages" in pg2.inner_text("#side"))
+    pg2.close()
+    # quien eligió inglés antes de la 1.19.2 lo tiene guardado como «en»: pasa al de Estados Unidos
+    pg2 = b.new_page(viewport={"width": 1440, "height": 900}); sin_red(pg2)
+    pg2.add_init_script("try { localStorage.setItem('meshportal:idioma', 'en'); } catch (e) {}")
+    pg2.goto(PORTAL)
+    for _ in range(80):
+        if pg2.evaluate("() => !!(window.__i18n && document.querySelector('#side'))"): break
+        pg2.wait_for_timeout(100)
+    pg2.wait_for_timeout(400)
+    chequeo("el inglés guardado como «en» abre en inglés de Estados Unidos", pg2.evaluate("document.documentElement.lang") == "en-US" and "Messages" in pg2.inner_text("#side"))
     pg2.close()
     # vuelta al español: los textos originales vuelven
     pg.select_option("#side .idiomasel select", "es-AR"); pg.wait_for_timeout(400)

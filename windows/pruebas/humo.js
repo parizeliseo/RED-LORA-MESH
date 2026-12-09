@@ -52,7 +52,8 @@ const wsCon = (url, origen) => new Promise((res) => {
 
   const r = await pg.evaluate(() => ({
     escritorio: !!window.__escritorio, red: !!window.__nativeNet, serie: "serial" in navigator, bluetooth: !!navigator.bluetooth,
-    version: (document.body.innerText.match(/Portal:\s*[\d.]+[^\n]*/) || [""])[0].replace(/\s+/g, " "),
+    /* textContent y no innerText: el bloque «Versión del software» puede estar plegado */
+    version: (document.body.textContent.match(/Portal:\s*[\d.]+(?:\s*\([^)]*\))?/) || [""])[0].replace(/\s+/g, " "),
     puente: !!(window.__mesh && window.__mesh.bridge && window.__mesh.bridge.up),
   }));
   const so = process.platform === "linux" ? "Linux" : "Windows";
